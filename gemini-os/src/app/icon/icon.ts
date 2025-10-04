@@ -1,6 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { WindowManager } from '../window-manager';
-import { Test } from '../test/test';
+import { PROGRAMS } from '../programs';
 
 @Component({
   selector: 'app-icon',
@@ -9,9 +9,20 @@ import { Test } from '../test/test';
   styleUrl: './icon.scss'
 })
 export class Icon {
+  @Input() programId!: string;
   private windowManager = inject(WindowManager);
+  programName = ''
+  iconUrl = ''
+
+  ngOnInit() {
+    const program = PROGRAMS.find(p => p.programId === this.programId);
+    if (program) {
+      this.programName = program.name;
+      this.iconUrl = `/icons/${this.programId}.svg`;
+    }
+  }
 
   openWindow() {
-    this.windowManager.openWindow('Test Window', Test);
+    this.windowManager.openOrFocusWindow(this.programId);
   }
 }

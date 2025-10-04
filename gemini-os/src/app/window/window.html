@@ -1,9 +1,10 @@
-<div class="window" cdkDrag>
+<div class="window" cdkDrag [style.z-index]="window.zIndex" (mousedown)="bringToFront()" [style.top.px]="window.top" [style.left.px]="window.left" [style.width.px]="window.width" [style.height.px]="window.height">
   <div class="title-bar" cdkDragHandle>
     <span class="title">{{ window.title }}</span>
     <button class="close-button" (click)="closeWindow()">X</button>
   </div>
-  <div class="content">
+  <div class="window-content">
     <ng-container appWindowHost></ng-container>
   </div>
+  <div class="resize-handle" (mousedown)="onResizeMousedown($event)"></div>
 </div>

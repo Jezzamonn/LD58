@@ -1,0 +1,14 @@
+textarea {
+  border: none;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  min-height: 200px;
+  min-width: 300px;
+  resize: none;
+}
+
+:host {
+  display: flex;
+}
