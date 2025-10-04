@@ -1,0 +1,9 @@
+<div class="window" cdkDrag>
+  <div class="title-bar" cdkDragHandle>
+    <span class="title">{{ window.title }}</span>
+    <button class="close-button" (click)="closeWindow()">X</button>
+  </div>
+  <div class="content">
+    <ng-container appWindowHost></ng-container>
+  </div>
+</div>

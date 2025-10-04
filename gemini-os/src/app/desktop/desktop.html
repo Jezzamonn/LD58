@@ -1,0 +1,6 @@
+<div class="desktop">
+  <app-icon></app-icon>
+  <div class="windows-container">
+    <app-window *ngFor="let window of windows$ | async" [window]="window"></app-window>
+  </div>
+</div>

@@ -1,0 +1,25 @@
+.window {
+  position: absolute;
+  width: 400px;
+  height: 300px;
+  border: 1px solid #ccc;
+  background-color: #fff;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+.title-bar {
+  background-color: #eee;
+  padding: 5px;
+  cursor: move;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.close-button {
+  cursor: pointer;
+}
+
+.content {
+  padding: 10px;
+}
