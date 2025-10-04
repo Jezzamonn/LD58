@@ -18,7 +18,7 @@ export class Icon {
     const program = PROGRAMS.find(p => p.programId === this.programId);
     if (program) {
       this.programName = program.name;
-      this.iconUrl = `/icons/${this.programId}.svg`;
+      this.iconUrl = `public/icons/${this.programId}.svg`;
     }
   }
 

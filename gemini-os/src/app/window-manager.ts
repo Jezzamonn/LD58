@@ -44,8 +44,10 @@ export class WindowManager {
   }
 
   openWindow(programId: string, title: string) {
-    let top = window.innerHeight / 2 - 150; // 300 is window height
-    let left = window.innerWidth / 2 - 200; // 400 is window width
+    const width = window.innerWidth * 0.9;
+    const height = window.innerHeight * 0.9;
+    let top = window.innerHeight / 2 - height / 2;
+    let left = window.innerWidth / 2 - width / 2;
     const newWindow: Window = {
       id: Date.now(),
       programId,
@@ -53,8 +55,8 @@ export class WindowManager {
       zIndex: this.zIndexCounter++,
       top,
       left,
-      width: 400,
-      height: 300,
+      width,
+      height,
       closed: false
     };
     this.windows.push(newWindow);
