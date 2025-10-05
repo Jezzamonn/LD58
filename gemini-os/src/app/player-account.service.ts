@@ -11,8 +11,15 @@ export class PlayerAccountService {
   private _playerAccounts = new BehaviorSubject<PlayerAccount[]>([]);
   public readonly playerAccounts$: Observable<PlayerAccount[]> = this._playerAccounts.asObservable();
 
+  private _currentPlayerAccount = new BehaviorSubject<PlayerAccount | undefined>(undefined);
+  public readonly currentPlayerAccount$: Observable<PlayerAccount | undefined> = this._currentPlayerAccount.asObservable();
+
   constructor() {
     this.loadPlayerAccounts();
+  }
+
+  setCurrentPlayerAccount(account: PlayerAccount) {
+    this._currentPlayerAccount.next(account);
   }
 
   private loadPlayerAccounts() {

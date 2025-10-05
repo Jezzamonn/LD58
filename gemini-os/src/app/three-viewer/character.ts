@@ -39,13 +39,20 @@ export class Character implements Updatable {
       }
     });
 
-    if (hairObjects.length > 1) {
-      const hairToKeep = hairObjects[Math.floor(Math.random() * hairObjects.length)];
+    let selectedHair: THREE.Object3D | undefined;
+    if (hairObjects.length > 0) {
+      selectedHair = hairObjects[Math.floor(Math.random() * hairObjects.length)];
       for (const hair of hairObjects) {
-        if (hair !== hairToKeep) {
+        if (hair !== selectedHair) {
           hair.parent?.remove(hair);
         }
       }
+    }
+
+    if (selectedHair && (selectedHair as THREE.Mesh).isMesh) {
+      const hairMesh = selectedHair as THREE.Mesh;
+      const hairMaterial = new THREE.MeshStandardMaterial({ color: new THREE.Color(this.playerAccount.hairColor) });
+      hairMesh.material = hairMaterial;
     }
 
     const labelDiv = document.createElement('div');

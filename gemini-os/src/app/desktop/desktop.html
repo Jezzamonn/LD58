@@ -1,6 +1,8 @@
 <div class="desktop">
-  <app-icon [programId]="'text-editor'"></app-icon>
-  <app-icon [programId]="'three-viewer'"></app-icon>
+  <div class="icon-container">
+    <app-icon [programId]="'text-editor'"></app-icon>
+    <app-icon [programId]="'three-viewer'"></app-icon>
+  </div>
   <div class="windows-container">
     <app-window *ngFor="let window of windows$ | async" [window]="window"></app-window>
   </div>

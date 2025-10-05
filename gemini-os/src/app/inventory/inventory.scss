@@ -1,0 +1,41 @@
+.inventory-container {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column; /* Arrange items in a column */
+  flex-wrap: wrap; /* Allow items to wrap to the next line */
+  gap: 10px; /* Space between items */
+  color: white;
+  z-index: 1000;
+}
+
+.inventory-item {
+  width: 100px;
+  height: 100px;
+  background-color: rgba(0, 0, 0, 0.7); /* Background for each item */
+  border: 1px solid #333;
+  border-radius: 5px;
+  display: flex;
+  justify-content: center; /* Center icon horizontally */
+  align-items: center; /* Center icon vertically */
+  position: relative; /* For positioning the count */
+}
+
+.item-icon {
+  width: 90px; /* Larger icon */
+  height: 90px; /* Larger icon */
+  image-rendering: pixelated; /* For pixelated style */
+}
+
+.item-count {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  background-color: #007bff; /* Blue background for count */
+  color: white;
+  padding: 2px 8px;
+  border-radius: 10px; /* Rounded corners */
+  font-size: 0.9em;
+  font-weight: bold;
+}

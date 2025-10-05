@@ -4,10 +4,11 @@ import { Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { WindowComponent } from '../window/window';
 import { Icon } from '../icon/icon';
+import { InventoryComponent } from '../inventory/inventory';
 
 @Component({
   selector: 'app-desktop',
-  imports: [CommonModule, WindowComponent, Icon],
+  imports: [CommonModule, WindowComponent, Icon, InventoryComponent],
   templateUrl: './desktop.html',
   styleUrl: './desktop.scss'
 })

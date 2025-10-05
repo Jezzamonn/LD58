@@ -1,0 +1,14 @@
+<div class="inventory-container" *ngIf="playerInventory">
+  <div class="inventory-item" *ngIf="playerInventory.keys > 0">
+    <img src="public/icons/key.png" alt="Keys" class="item-icon" />
+    <span class="item-count">{{ playerInventory.keys }}</span>
+  </div>
+  <div class="inventory-item" *ngIf="playerInventory.gold > 0">
+    <img src="public/icons/gold.png" alt="Gold" class="item-icon" />
+    <span class="item-count">{{ playerInventory.gold }}</span>
+  </div>
+  <div class="inventory-item" *ngIf="playerInventory.healthPotions > 0">
+    <img src="public/icons/potion.png" alt="Health Potions" class="item-icon" />
+    <span class="item-count">{{ playerInventory.healthPotions }}</span>
+  </div>
+</div>

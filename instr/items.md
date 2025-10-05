@@ -1,0 +1,1 @@
+Create an inventory UI on the screen. It should have a box for each item the player has, arranged vertically down the screen at the top right. Just display the icon and a number showing the amount of an item the player has

@@ -9,11 +9,12 @@ import { PlayerAccountService } from '../player-account.service';
 import { GameService } from '../game.service';
 
 import { CommonModule } from '@angular/common';
+import { InventoryComponent } from '../inventory/inventory';
 
 @Component({
   selector: 'app-three-viewer',
   standalone: true,
-  imports: [ChatboxComponent, LoginScreenComponent, CommonModule],
+  imports: [ChatboxComponent, LoginScreenComponent, CommonModule, InventoryComponent],
   templateUrl: './three-viewer.html',
   styleUrls: ['./three-viewer.scss']
 })

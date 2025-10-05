@@ -28,6 +28,7 @@ export class LoginScreenComponent {
       );
 
       if (account) {
+        this.playerAccountService.setCurrentPlayerAccount(account);
         this.loggedIn.emit(account);
       } else {
         this.errorMessage = 'Invalid username or password.';
@@ -53,14 +54,25 @@ export class LoginScreenComponent {
         username: this.username,
         password: this.password,
         color: '#FFFFFF',
+        hairColor: this.generateRandomHexColor(), // Random hair color for new accounts
         uvShift: { x: (numAccounts % 8) * 0.125, y: Math.floor(numAccounts / 8) * 0.125 },
+        inventory: {
+          keys: 0,
+          gold: 0,
+          healthPotions: 0,
+        },
       };
 
       this.playerAccountService.updatePlayerAccounts(currentAccounts => {
         currentAccounts.push(newAccount);
       });
+      this.playerAccountService.setCurrentPlayerAccount(newAccount);
       this.loggedIn.emit(newAccount);
     });
+  }
+
+  private generateRandomHexColor(): string {
+    return '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
   }
 
   toggleNewAccountMode() {
