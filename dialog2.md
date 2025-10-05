@@ -1,5 +1,1 @@
-Make it so that the dialog tree can trigger a function for unlocking text. Maybe it can be a command type that has the character and an option id to unlock.
-
-And also make it so that locked dialog options don't appear in the chat at all.
-
-Flesh out the dialog more: The player should be able to get the password from the noob player and the pro player. The pro player should require a longer dialog
+Tweak the dialog to allow for multiple messages in a row with a slight delay between them. And also allow for there to be dialog without any choices. Do this by representing dialog as sequences, with each sequence having an id. A sequence might be npcText, npcText, choice. Or it might be action, npcText. When there are multiple npcTexts in a row, there should be a small delay before the next one is shown.

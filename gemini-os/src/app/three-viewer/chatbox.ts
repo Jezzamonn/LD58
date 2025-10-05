@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, injec
 import { ChatManager, ChatMessage } from '../chat-manager';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { PlayerAccount, DialogNode, DialogChoice } from '../player-data';
+import { PlayerAccount, DialogChoice, DialogAction } from '../player-data';
+import { PlayerAccountService } from '../player-account.service';
 
 @Component({
   selector: 'app-chatbox',
@@ -21,12 +22,12 @@ export class ChatboxComponent implements OnDestroy {
   responseOptions: DialogChoice[] = [];
   showResponseOptions: boolean = false;
 
-  currentDialogNode: DialogNode | null = null;
   activeCharacter: PlayerAccount | null = null;
   errorMessage: string = '';
 
   private chatManager = inject(ChatManager);
   private cdr = inject(ChangeDetectorRef);
+  private playerAccountService = inject(PlayerAccountService);
   private subscription: Subscription;
 
   constructor() {
@@ -36,8 +37,6 @@ export class ChatboxComponent implements OnDestroy {
         this.messages.shift();
       }
       this.isOpen = true;
-      // Only show response options if not in an active dialog
-      this.showResponseOptions = this.currentDialogNode === null;
       this.cdr.markForCheck();
     });
   }
@@ -61,14 +60,7 @@ export class ChatboxComponent implements OnDestroy {
   startDialog(character: PlayerAccount) {
     this.activeCharacter = character;
     if (character.dialogTree && character.dialogTree['start']) {
-      this.currentDialogNode = character.dialogTree['start'];
-      this.chatManager.publishMessage({
-        username: character.username,
-        message: this.currentDialogNode.npcText,
-        color: character.color,
-      });
-      this.responseOptions = this.currentDialogNode.choices;
-      this.showResponseOptions = true;
+      this.processSequence(character.dialogTree['start']);
     } else {
       this.chatManager.publishMessage({
         username: character.username,
@@ -77,12 +69,64 @@ export class ChatboxComponent implements OnDestroy {
       });
       this.endDialog();
     }
-    this.cdr.markForCheck();
+  }
+
+  processSequence(sequence: DialogAction[]) {
+    if (!this.activeCharacter) {
+      this.endDialog();
+      return;
+    }
+
+    const action = sequence[0];
+    if (!action) {
+      this.endDialog();
+      return;
+    }
+
+    const restOfSequence = sequence.slice(1);
+
+    switch (action.type) {
+      case 'npcText':
+        setTimeout(() => {
+          if (!this.activeCharacter) return;
+          this.chatManager.publishMessage({
+            username: this.activeCharacter.username,
+            message: action.text,
+            color: this.activeCharacter.color,
+          });
+          if (restOfSequence.length > 0) {
+            this.processSequence(restOfSequence);
+          } else {
+            this.endDialog();
+          }
+        }, action.delay || 0);
+        break;
+
+      case 'playerChoice':
+        this.responseOptions = action.choices.filter(choice => {
+          return !choice.locked || (this.activeCharacter?.unlockedOptions && this.activeCharacter.unlockedOptions[choice.id]);
+        });
+        this.showResponseOptions = true;
+        this.cdr.markForCheck();
+        break;
+
+      case 'unlock':
+        for (const unlock of action.unlocks) {
+          const [playerId, optionId] = unlock.split('.');
+          this.playerAccountService.unlockOption(playerId, optionId);
+        }
+        if (restOfSequence.length > 0) {
+          this.processSequence(restOfSequence);
+        } else {
+          this.endDialog();
+        }
+        break;
+    }
   }
 
   selectResponse(choice: DialogChoice) {
-    if (choice.locked) {
-      this.errorMessage = 'This option is locked.'; // Assuming errorMessage exists
+    if (choice.locked && (!this.activeCharacter?.unlockedOptions || !this.activeCharacter.unlockedOptions[choice.id])) {
+      this.errorMessage = 'This option is locked.';
       return;
     }
 
@@ -92,14 +136,16 @@ export class ChatboxComponent implements OnDestroy {
       color: this.loggedInPlayer?.color || '#FFFFFF',
     });
 
+    this.responseOptions = [];
+    this.showResponseOptions = false;
+
     if (choice.nextNodeId && this.activeCharacter?.dialogTree) {
-      this.currentDialogNode = this.activeCharacter.dialogTree[choice.nextNodeId];
-      this.chatManager.publishMessage({
-        username: this.activeCharacter.username,
-        message: this.currentDialogNode.npcText,
-        color: this.activeCharacter.color,
-      });
-      this.responseOptions = this.currentDialogNode.choices;
+      const nextSequence = this.activeCharacter.dialogTree[choice.nextNodeId];
+      if (nextSequence) {
+        this.processSequence(nextSequence);
+      } else {
+        this.endDialog();
+      }
     } else {
       this.endDialog();
     }
@@ -107,7 +153,6 @@ export class ChatboxComponent implements OnDestroy {
   }
 
   endDialog() {
-    this.currentDialogNode = null;
     this.activeCharacter = null;
     this.responseOptions = [];
     this.showResponseOptions = false;

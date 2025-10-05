@@ -24,6 +24,19 @@ export class PlayerAccountService {
     }
   }
 
+  unlockOption(playerId: string, optionId: string) {
+    const currentAccounts = this._playerAccounts.value;
+    const player = currentAccounts.find(p => p.objectId === playerId);
+    if (player) {
+      if (!player.unlockedOptions) {
+        player.unlockedOptions = {};
+      }
+      player.unlockedOptions[optionId] = true;
+      this._playerAccounts.next(currentAccounts);
+      this.programStateManager.saveState('playerAccounts', currentAccounts);
+    }
+  }
+
   updatePlayerAccounts(modifier: (accounts: PlayerAccount[]) => void) {
     const currentAccounts = this._playerAccounts.value;
     modifier(currentAccounts);
