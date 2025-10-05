@@ -16,7 +16,7 @@ export class Game {
   private simulatedTimeMs!: number;
   private readonly TIME_STEP = 1 / 60;
 
-  constructor(private container: HTMLElement) {
+  constructor(private container: HTMLElement, private playerObjectId: string) {
     this.init();
   }
 
@@ -33,7 +33,7 @@ export class Game {
 
     this.container.appendChild(this.renderer.domElement);
 
-    this.world = await World.load();
+    this.world = await World.load(this.playerObjectId);
     this.scene.add(this.world.scene);
     this.updatables.push(this.world);
 

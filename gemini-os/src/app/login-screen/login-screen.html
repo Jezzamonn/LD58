@@ -1,0 +1,19 @@
+<div class="login-container">
+  <h1 class="title">PhishScape</h1>
+  <h2>{{ isNewAccount ? 'Create Account' : 'Login' }}</h2>
+  <div class="form-group">
+    <label for="username">Username:</label>
+    <input id="username" type="text" [(ngModel)]="username" name="username" required>
+  </div>
+  <div class="form-group">
+    <label for="password">Password:</label>
+    <!-- Because this is just a game, keep the password type as text so you can see what you've entered. -->
+    <input id="password" type="text" [(ngModel)]="password" name="password" required>
+  </div>
+  <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
+  <div class="button-group">
+    <button *ngIf="!isNewAccount" (click)="onLogin()">Login</button>
+    <button *ngIf="isNewAccount" (click)="onCreateAccount()">Create Account</button>
+    <button (click)="toggleNewAccountMode()">{{ isNewAccount ? 'Back to Login' : 'Create New Account' }}</button>
+  </div>
+</div>

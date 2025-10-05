@@ -85,7 +85,6 @@ export class Character implements Updatable {
   public shiftBodyUVs() {
     this.model.traverse((node) => {
       if ((node as THREE.Mesh).isMesh && node.name.includes('Body')) {
-        console.log(node);
         const mesh = node as THREE.Mesh;
         const uv = mesh.geometry.attributes['uv'];
         if (uv) {

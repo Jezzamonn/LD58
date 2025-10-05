@@ -1,0 +1,69 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.login-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background: linear-gradient(to bottom, #2a1d14 0%, #2a1d14 75%, #4a3a2a 100%);
+  color: white;
+  font-family: Arial, sans-serif;
+
+  .title {
+    margin-bottom: 5%;
+    font-size: 4em;
+  }
+
+  h2 {
+    margin-bottom: 20px;
+    color: #e0b88a;
+  }
+
+  .form-group {
+    margin-bottom: 15px;
+    text-align: left;
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    input {
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #e0b88a;
+      background-color: #5c4a3a;
+      color: white;
+      width: 250px;
+    }
+  }
+
+  .error-message {
+    color: #ff6b6b;
+    margin-bottom: 15px;
+  }
+
+  .button-group {
+    display: flex;
+    gap: 10px;
+
+    button {
+      padding: 10px 20px;
+      border-radius: 5px;
+      border: none;
+      background-color: #e0b88a;
+      color: #4a3a2a;
+      cursor: pointer;
+      font-weight: bold;
+
+      &:hover {
+        background-color: #c29a6e;
+      }
+    }
+  }
+}

@@ -24,9 +24,9 @@ export class ChatboxComponent implements OnDestroy {
 
   constructor() {
     this.subscription = this.chatManager.messages$.subscribe(message => {
-      this.messages.push(message);
+      this.messages.unshift(message);
       if (this.messages.length > 7) {
-        this.messages.shift();
+        this.messages.pop();
       }
       this.isOpen = true;
       this.showResponseOptions = true;

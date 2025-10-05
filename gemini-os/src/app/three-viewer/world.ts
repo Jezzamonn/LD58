@@ -9,15 +9,16 @@ export class World implements Updatable {
 
   public playerCharacter: Character | undefined;
 
-  public static async load(): Promise<World> {
+  public static async load(playerObjectId: string): Promise<World> {
     const loader = new GLTFLoader();
     const gltf = await loader.loadAsync('public/mesh/world.glb');
-    return new World(gltf.scene, gltf.animations);
+    return new World(gltf.scene, gltf.animations, playerObjectId);
   }
 
   private constructor(
     scene: THREE.Object3D,
     private animations: THREE.AnimationClip[],
+    private playerObjectId: string,
   ) {
     this.scene = scene;
 
@@ -27,7 +28,7 @@ export class World implements Updatable {
         character.position.copy(object.position);
         this.characters.push(character);
 
-        if (object.name.includes('Player')) {
+        if (object.name === this.playerObjectId) {
           this.playerCharacter = character;
         }
       }

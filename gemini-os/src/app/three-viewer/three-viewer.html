@@ -1,3 +1,9 @@
-<div class="renderer-container" #rendererContainer (click)="onCanvasClick($event)">
-</div>
-<app-chatbox></app-chatbox>
+<ng-container *ngIf="!isLoggedIn">
+  <app-login-screen (loggedIn)="onLoggedIn($event)"></app-login-screen>
+</ng-container>
+
+<ng-container *ngIf="isLoggedIn">
+  <div class="renderer-container" #rendererContainer (click)="onCanvasClick($event)">
+  </div>
+  <app-chatbox></app-chatbox>
+</ng-container>
