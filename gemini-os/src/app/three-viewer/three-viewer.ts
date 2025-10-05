@@ -55,15 +55,16 @@ export class ThreeViewerComponent implements AfterViewInit {
     if (!this.game || !this.game.playerCharacter) return;
 
     const intersects = createRaycaster(this.game.camera.camera, this.game.scene, event, this.game.renderer);
+    console.log('Raycaster intersects:', intersects);
+
     if (intersects.length > 0) {
       const intersection = intersects[0];
+      console.log('Closest intersection:', intersection.object);
 
       const character = intersection.object.userData['character'];
       if (character && character !== this.game.playerCharacter) {
-        const clickedPlayerAccount = this.allPlayerAccounts.find(acc => acc.objectId === character.model.name);
-        if (clickedPlayerAccount) {
-          this.chatboxComponent.startDialog(clickedPlayerAccount);
-        }
+        console.log('Clicked on character:', character.playerAccount.username);
+        this.chatboxComponent.startDialog(character.playerAccount);
         return;
       }
 

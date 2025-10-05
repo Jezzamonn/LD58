@@ -17,14 +17,16 @@ export interface PlayerAccount {
   password: string;
   color: string;
   dialogTree?: DialogTree;
+  uvShift: { x: number, y: number };
 }
 
 export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
   {
-    objectId: 'CharacterNoob',
+    objectId: 'PlayerNoob',
     username: 'noobmaster69',
     password: 'password123',
     color: '#FF0000',
+    uvShift: { x: 0.5, y: 0 },
     dialogTree: {
       'start': {
         npcText: 'Just fought a huge monster! Almost didn\'t make it.',
@@ -37,10 +39,11 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
     },
   },
   {
-    objectId: 'CharacterPro',
+    objectId: 'PlayerPro',
     username: 'xX_proGamer_Xx',
     password: 'securepassword',
     color: '#00FF00',
+    uvShift: { x: 0.125, y: 0 },
     dialogTree: {
       'start': {
         npcText: 'Welcome to the game, noob. Don\'t die.',
@@ -52,10 +55,11 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
     },
   },
   {
-    objectId: 'CharacterHacker',
+    objectId: 'PlayerHacker',
     username: 'shadowbyte',
     password: 'admin',
     color: '#0000FF',
+    uvShift: { x: 0.250, y: 0 },
     dialogTree: {
       'start': {
         npcText: 'This game is so boring. I prefer tricking noobs into giving me their passwords.',

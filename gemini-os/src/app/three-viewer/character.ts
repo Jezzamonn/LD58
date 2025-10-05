@@ -46,9 +46,29 @@ export class Character implements Updatable {
     this.usernameLabel.position.set(0, 7, 0);
     this.model.add(this.usernameLabel);
 
+    this.model.traverse((node) => {
+      if ((node as THREE.Mesh).isMesh && node.name.includes('Body')) {
+        const mesh = node as THREE.Mesh;
+        mesh.geometry = mesh.geometry.clone();
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map((m) => m.clone())
+          : (mesh.material as THREE.Material).clone();
+        const uv = mesh.geometry.attributes['uv'] as THREE.BufferAttribute;
+        if (uv) {
+          const newUv = uv.clone();
+          for (let i = 0; i < newUv.array.length; i += 2) {
+            newUv.array[i] += this.playerAccount.uvShift.x;
+            newUv.array[i + 1] += this.playerAccount.uvShift.y;
+          }
+          mesh.geometry.setAttribute('uv', newUv);
+          newUv.needsUpdate = true;
+        }
+      }
+    });
+
     this.mixer = new THREE.AnimationMixer(this.model);
-    this.idleAction = this.mixer.clipAction(this.animations.find(a => a.name === 'Idle')!);
-    this.walkAction = this.mixer.clipAction(this.animations.find(a => a.name === 'Walk')!);
+    this.idleAction = this.mixer.clipAction(this.animations[0]);
+    this.walkAction = this.mixer.clipAction(this.animations[1]);
     this.currentAction = this.idleAction;
     this.currentAction.play();
   }
@@ -92,20 +112,5 @@ export class Character implements Updatable {
     }
 
     this.mixer.update(timeStep);
-  }
-
-  public shiftBodyUVs() {
-    this.model.traverse((node) => {
-      if ((node as THREE.Mesh).isMesh && node.name.includes('Body')) {
-        const mesh = node as THREE.Mesh;
-        const uv = mesh.geometry.attributes['uv'];
-        if (uv) {
-          for (let i = 0; i < uv.array.length; i += 2) {
-            uv.array[i] += 0.5;
-          }
-          uv.needsUpdate = true;
-        }
-      }
-    });
   }
 }

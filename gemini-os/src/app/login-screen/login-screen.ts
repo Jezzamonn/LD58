@@ -47,11 +47,13 @@ export class LoginScreenComponent {
         return;
       }
 
+      const numAccounts = accounts.length;
       const newAccount: PlayerAccount = {
-        objectId: 'PlayerCharacter',
+        objectId: `Player${numAccounts}`,
         username: this.username,
         password: this.password,
         color: '#FFFFFF',
+        uvShift: { x: (numAccounts % 8) * 0.125, y: Math.floor(numAccounts / 8) * 0.125 },
       };
 
       this.playerAccountService.updatePlayerAccounts(currentAccounts => {

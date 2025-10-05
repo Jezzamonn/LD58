@@ -21,7 +21,6 @@ export class PlayerAccountService {
       this._playerAccounts.next(savedAccounts);
     } else {
       this._playerAccounts.next([...INITIAL_PLAYER_ACCOUNTS]);
-      this.programStateManager.saveState('playerAccounts', this._playerAccounts.value);
     }
   }
 
@@ -29,6 +28,5 @@ export class PlayerAccountService {
     const currentAccounts = this._playerAccounts.value;
     modifier(currentAccounts);
     this._playerAccounts.next(currentAccounts);
-    this.programStateManager.saveState('playerAccounts', currentAccounts);
   }
 }
