@@ -1,4 +1,8 @@
 <div class="chatbox-container" [class.open]="isOpen">
+  <div *ngIf="currentDialogNode" class="npc-dialog">
+    <span>{{ activeCharacter?.username }}:</span>
+    <span>{{ currentDialogNode.npcText }}</span>
+  </div>
   <div class="messages">
     <div *ngFor="let message of messages" class="message">
       <span [style.color]="message.color">{{ message.username }}:</span>
@@ -10,8 +14,8 @@
     </div>
   </div>
   <div class="response-options" *ngIf="showResponseOptions">
-    <button *ngFor="let response of responseOptions" (click)="selectResponse(response)" class="response-button">
-      {{ response }}
+    <button *ngFor="let choice of responseOptions" (click)="selectResponse(choice)" class="response-button" [disabled]="choice.locked">
+      {{ choice.text }}
     </button>
   </div>
 </div>

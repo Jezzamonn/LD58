@@ -51,6 +51,7 @@ export class LoginScreenComponent {
         objectId: 'PlayerCharacter',
         username: this.username,
         password: this.password,
+        color: '#FFFFFF',
       };
 
       this.playerAccountService.updatePlayerAccounts(currentAccounts => {

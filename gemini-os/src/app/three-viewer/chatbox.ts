@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, injec
 import { ChatManager, ChatMessage } from '../chat-manager';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { PlayerAccount } from '../player-data';
+import { PlayerAccount, DialogNode, DialogChoice } from '../player-data';
 
 @Component({
   selector: 'app-chatbox',
@@ -18,8 +18,12 @@ export class ChatboxComponent implements OnDestroy {
   messages: ChatMessage[] = [];
   isOpen = false;
   copiedMessage: ChatMessage | null = null;
-  responseOptions: string[] = ["Hi!", "Goodbye"];
+  responseOptions: DialogChoice[] = [];
   showResponseOptions: boolean = false;
+
+  currentDialogNode: DialogNode | null = null;
+  activeCharacter: PlayerAccount | null = null;
+  errorMessage: string = '';
 
   private chatManager = inject(ChatManager);
   private cdr = inject(ChangeDetectorRef);
@@ -32,7 +36,8 @@ export class ChatboxComponent implements OnDestroy {
         this.messages.shift();
       }
       this.isOpen = true;
-      this.showResponseOptions = true;
+      // Only show response options if not in an active dialog
+      this.showResponseOptions = this.currentDialogNode === null;
       this.cdr.markForCheck();
     });
   }
@@ -53,12 +58,58 @@ export class ChatboxComponent implements OnDestroy {
     });
   }
 
-  selectResponse(response: string) {
+  startDialog(character: PlayerAccount) {
+    this.activeCharacter = character;
+    if (character.dialogTree && character.dialogTree['start']) {
+      this.currentDialogNode = character.dialogTree['start'];
+      this.chatManager.publishMessage({
+        username: character.username,
+        message: this.currentDialogNode.npcText,
+        color: character.color,
+      });
+      this.responseOptions = this.currentDialogNode.choices;
+      this.showResponseOptions = true;
+    } else {
+      this.chatManager.publishMessage({
+        username: character.username,
+        message: 'I have nothing to say.',
+        color: character.color,
+      });
+      this.endDialog();
+    }
+    this.cdr.markForCheck();
+  }
+
+  selectResponse(choice: DialogChoice) {
+    if (choice.locked) {
+      this.errorMessage = 'This option is locked.'; // Assuming errorMessage exists
+      return;
+    }
+
     this.chatManager.publishMessage({
       username: this.loggedInPlayer?.username || 'Player',
-      message: response,
-      color: '#FFFFFF',
+      message: choice.text,
+      color: this.loggedInPlayer?.color || '#FFFFFF',
     });
+
+    if (choice.nextNodeId && this.activeCharacter?.dialogTree) {
+      this.currentDialogNode = this.activeCharacter.dialogTree[choice.nextNodeId];
+      this.chatManager.publishMessage({
+        username: this.activeCharacter.username,
+        message: this.currentDialogNode.npcText,
+        color: this.activeCharacter.color,
+      });
+      this.responseOptions = this.currentDialogNode.choices;
+    } else {
+      this.endDialog();
+    }
+    this.cdr.markForCheck();
+  }
+
+  endDialog() {
+    this.currentDialogNode = null;
+    this.activeCharacter = null;
+    this.responseOptions = [];
     this.showResponseOptions = false;
     this.cdr.markForCheck();
   }

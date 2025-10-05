@@ -7,19 +7,20 @@ import { Camera } from './camera';
 import { World } from './world';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
+import { PlayerAccountService } from '../player-account.service';
+
 export class Game {
   public scene!: THREE.Scene;
   public camera!: Camera;
   public renderer!: THREE.WebGLRenderer;
   public labelRenderer!: CSS2DRenderer;
   private updatables: Updatable[] = [];
-  public world!: World;
+  private world!: World;
 
   private simulatedTimeMs!: number;
   private readonly TIME_STEP = 1 / 60;
 
-  constructor(private container: HTMLElement, private playerObjectId: string, world: World) {
-    this.world = world;
+  constructor(private container: HTMLElement, private playerObjectId: string, private playerAccountService: PlayerAccountService) {
     this.init();
   }
 
@@ -42,6 +43,7 @@ export class Game {
     this.labelRenderer.domElement.style.pointerEvents = 'none';
     this.container.appendChild(this.labelRenderer.domElement);
 
+    this.world = new World(this.playerAccountService);
     await this.world.initialize(this.playerObjectId);
     this.scene.add(this.world.scene);
     this.updatables.push(this.world);
@@ -75,6 +77,10 @@ export class Game {
     resizeObserver.observe(this.container);
   }
 
+
+  public get playerCharacter(): Character | undefined {
+    return this.world.playerCharacter;
+  }
 
   private doAnimationLoop = () => {
     if (this.simulatedTimeMs == undefined) {

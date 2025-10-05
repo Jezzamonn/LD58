@@ -20,6 +20,7 @@ import { CommonModule } from '@angular/common';
 })
 export class ThreeViewerComponent implements AfterViewInit {
   @ViewChild('rendererContainer') rendererContainer!: ElementRef;
+  @ViewChild(ChatboxComponent) chatboxComponent!: ChatboxComponent;
   @Input() window!: Window;
 
   game!: Game;
@@ -29,7 +30,6 @@ export class ThreeViewerComponent implements AfterViewInit {
 
   private chatManager = inject(ChatManager);
   private playerAccountService = inject(PlayerAccountService);
-  private world = inject(World);
 
   constructor() {
     this.playerAccountService.playerAccounts$.subscribe(accounts => {
@@ -46,32 +46,29 @@ export class ThreeViewerComponent implements AfterViewInit {
     this.loggedInPlayer = player;
     // Delay game initialization to ensure rendererContainer is available in the DOM
     setTimeout(() => {
-      this.game = new Game(this.rendererContainer.nativeElement, this.loggedInPlayer!.objectId, this.world);
+      const world = new World(this.playerAccountService);
+      this.game = new Game(this.rendererContainer.nativeElement, this.loggedInPlayer!.objectId, this.playerAccountService);
     });
   }
 
   onCanvasClick(event: MouseEvent) {
-    if (!this.game || !this.game.world) return;
+    if (!this.game || !this.game.playerCharacter) return;
 
     const intersects = createRaycaster(this.game.camera.camera, this.game.scene, event, this.game.renderer);
     if (intersects.length > 0) {
       const intersection = intersects[0];
 
       const character = intersection.object.userData['character'];
-      if (character && character !== this.game.world.playerCharacter) {
+      if (character && character !== this.game.playerCharacter) {
         const clickedPlayerAccount = this.allPlayerAccounts.find(acc => acc.objectId === character.model.name);
-        const username = clickedPlayerAccount ? clickedPlayerAccount.username : character.model.name;
-
-        this.chatManager.publishMessage({
-          username: username,
-          message: 'Hello there!',
-          color: '#00FF00',
-        });
+        if (clickedPlayerAccount) {
+          this.chatboxComponent.startDialog(clickedPlayerAccount);
+        }
         return;
       }
 
       if (intersection.object.name.includes('Ground')) {
-        this.game.world.playerCharacter?.setTargetPosition(intersection.point);
+        this.game.playerCharacter?.setTargetPosition(intersection.point);
       }
     }
   }

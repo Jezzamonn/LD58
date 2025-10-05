@@ -29,9 +29,8 @@ export class World implements Updatable {
     this.scene.traverse((object) => {
       if (object.name && object.name.includes('Character')) {
         const account = playerAccounts.find(acc => acc.objectId === object.name);
-        const username = account ? account.username : object.name;
 
-        const character = new Character(object, this.scene, animations, username);
+        const character = new Character(object, this.scene, animations, account ?? { objectId: object.name, username: object.name, color: '#FFFFFF', password: '' });
         character.position.copy(object.position);
         this.characters.push(character);
 
