@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { Updatable } from './updatable';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { PlayerAccount } from '../player-data';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { Monster } from './monster';
 
 
 export class Character implements Updatable {
   private targetPosition: THREE.Vector3 | null = null;
+  public attackTarget: Monster | null = null;
   private speed = 15;
   private raycaster = new THREE.Raycaster();
 
@@ -14,8 +15,17 @@ export class Character implements Updatable {
   private idleAction: THREE.AnimationAction;
   private walkAction: THREE.AnimationAction;
   private actionAction: THREE.AnimationAction;
+  private dieAction: THREE.AnimationAction;
   private currentAction: THREE.AnimationAction;
   public usernameLabel!: CSS2DObject;
+  private healthBar!: CSS2DObject;
+  private healthBarProgress!: HTMLDivElement;
+
+  public health = 100;
+  public maxHealth = 100;
+  private attackCooldown = 1;
+  private lastAttackTime = 0;
+  public isDead = false;
 
   constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], public playerAccount: PlayerAccount) {
     this.model.traverse((node) => {
@@ -46,6 +56,15 @@ export class Character implements Updatable {
     this.usernameLabel = new CSS2DObject(labelDiv);
     this.usernameLabel.position.set(0, 7, 0);
     this.model.add(this.usernameLabel);
+
+    const healthBarDiv = document.createElement('div');
+    healthBarDiv.className = 'health-bar';
+    this.healthBarProgress = document.createElement('div');
+    this.healthBarProgress.className = 'health-bar-progress';
+    healthBarDiv.appendChild(this.healthBarProgress);
+    this.healthBar = new CSS2DObject(healthBarDiv);
+    this.healthBar.position.set(0, 6.5, 0);
+    this.model.add(this.healthBar);
 
     this.model.traverse((node) => {
       if ((node as THREE.Mesh).isMesh && node.name.includes('Body')) {
@@ -81,6 +100,12 @@ export class Character implements Updatable {
     if (!actionClip) throw new Error("Animation 'Action' not found!");
     this.actionAction = this.mixer.clipAction(actionClip);
 
+    const dieClip = THREE.AnimationClip.findByName(this.animations, 'Die');
+    if (!dieClip) throw new Error("Animation 'Die' not found!");
+    this.dieAction = this.mixer.clipAction(dieClip);
+    this.dieAction.setLoop(THREE.LoopOnce, 1);
+    this.dieAction.clampWhenFinished = true;
+
     this.currentAction = this.idleAction;
     this.currentAction.play();
   }
@@ -90,19 +115,69 @@ export class Character implements Updatable {
   }
 
   public setTargetPosition(position: THREE.Vector3) {
+    if (this.isDead) return;
     this.targetPosition = position;
+    this.attackTarget = null;
   }
 
-  private switchToAction(action: THREE.AnimationAction) {
-    if (this.currentAction !== action) {
-      this.currentAction.fadeOut(0.2);
-      action.reset().fadeIn(0.2).play();
-      this.currentAction = action;
+  public setAttackTarget(monster: Monster) {
+    if (this.isDead) return;
+    console.log('Character attacking monster', monster);
+    this.attackTarget = monster;
+    this.targetPosition = monster.position;
+  }
+
+  public takeDamage(amount: number) {
+    if (this.isDead) return;
+    this.health -= amount;
+    if (this.health <= 0) {
+      this.health = 0;
+      this.isDead = true;
+      this.switchToAction(this.dieAction, false);
+      this.healthBar.visible = false;
+      console.log('Character is dead');
+    } else {
+      console.log(`Character health: ${this.health}/${this.maxHealth}`);
     }
   }
 
+  private switchToAction(action: THREE.AnimationAction, loop: boolean = true) {
+    if (this.currentAction === action) return;
+
+    this.currentAction.fadeOut(0.2);
+    action.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity).fadeIn(0.2).play();
+    this.currentAction = action;
+  }
+
   update(timeStep: number) {
-    if (this.targetPosition) {
+    if (this.isDead) {
+      this.mixer.update(timeStep);
+      return;
+    }
+
+    if (this.attackTarget) {
+      if (this.attackTarget.isDead) {
+        this.attackTarget = null;
+        this.targetPosition = null;
+      } else {
+        const distance = this.position.distanceTo(this.attackTarget.position);
+        if (distance > 5) {
+          this.switchToAction(this.walkAction);
+          const direction = new THREE.Vector3().subVectors(this.attackTarget.position, this.model.position);
+          direction.normalize();
+          this.model.position.add(direction.multiplyScalar(this.speed * timeStep));
+          this.model.lookAt(this.attackTarget.position);
+        } else {
+          this.switchToAction(this.actionAction);
+          this.model.lookAt(this.attackTarget.position);
+          if (Date.now() - this.lastAttackTime > this.attackCooldown * 1000) {
+            console.log('Character dealing damage');
+            this.attackTarget.takeDamage(10);
+            this.lastAttackTime = Date.now();
+          }
+        }
+      }
+    } else if (this.targetPosition) {
       this.switchToAction(this.walkAction);
       const direction = new THREE.Vector3().subVectors(this.targetPosition, this.model.position);
       if (direction.length() > 1.5 * this.speed * timeStep) {
@@ -113,7 +188,7 @@ export class Character implements Updatable {
         this.targetPosition = null;
       }
     } else {
-        this.switchToAction(this.idleAction);
+      this.switchToAction(this.idleAction);
     }
 
     this.raycaster.set(new THREE.Vector3(this.model.position.x, 10, this.model.position.z), new THREE.Vector3(0, -1, 0));
@@ -122,6 +197,9 @@ export class Character implements Updatable {
     if (groundIntersection) {
       this.model.position.y = groundIntersection.point.y;
     }
+
+    this.healthBar.visible = this.health < this.maxHealth;
+    this.healthBarProgress.style.width = `${(this.health / this.maxHealth) * 100}%`;
 
     this.mixer.update(timeStep);
   }

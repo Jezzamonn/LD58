@@ -30,6 +30,7 @@ export class ThreeViewerComponent implements OnDestroy {
   game!: Game;
   isLoggedIn: boolean = false;
   loggedInPlayer: PlayerAccount | undefined;
+  isPlayerDead: boolean = false;
   private allPlayerAccounts: PlayerAccount[] = [];
 
   private chatManager = inject(ChatManager);
@@ -60,15 +61,25 @@ export class ThreeViewerComponent implements OnDestroy {
     this.game.login(player);
   }
 
+  respawn() {
+    if (this.loggedInPlayer) {
+      this.game.login(this.loggedInPlayer);
+      this.isPlayerDead = false;
+    }
+  }
+
   private runRenderLoop() {
     if (this.game) {
       this.game.render();
+      if (this.game.playerCharacter?.isDead) {
+        this.isPlayerDead = true;
+      }
       this.renderLoopHandle = requestAnimationFrame(() => this.runRenderLoop());
     }
   }
 
   onCanvasClick(event: MouseEvent) {
-    if (!this.game) {
+    if (!this.game || this.isPlayerDead) {
       return;
     }
     const clickedPlayer = this.game.onCanvasClick(event);

@@ -96,24 +96,21 @@ export class World implements Updatable {
     this.playerObjectId = player.objectId;
     const existingCharacter = this.characters.find(c => c.playerAccount.objectId === player.objectId);
     if (existingCharacter) {
-      this.playerCharacter = existingCharacter;
-    } else {
-      const characterObject = SkeletonUtils.clone(this.characterModel);
-      const character = new Character(characterObject, this.scene, this.animations, player);
-      
-      if (player.lastPosition) {
-        character.position.set(player.lastPosition.x, player.lastPosition.y, player.lastPosition.z);
-      } else {
-        const spawnPoint = this.spawnPoints[player.objectId] ?? this.spawnPoints['Spawn'];
-        if (spawnPoint) {
-          character.position.copy(spawnPoint);
-        }
-      }
-      
-      this.characters.push(character);
-      this.scene.add(characterObject);
-      this.playerCharacter = character;
+      this.scene.remove(existingCharacter.model);
+      this.characters = this.characters.filter(c => c !== existingCharacter);
     }
+
+    const characterObject = SkeletonUtils.clone(this.characterModel);
+    const character = new Character(characterObject, this.scene, this.animations, player);
+
+    const spawnPoint = this.spawnPoints['Spawn'];
+    if (spawnPoint) {
+      character.position.copy(spawnPoint);
+    }
+
+    this.characters.push(character);
+    this.scene.add(characterObject);
+    this.playerCharacter = character;
   }
 
   public removePlayer() {

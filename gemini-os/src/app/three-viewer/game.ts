@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { createPlane } from './three/plane';
 import { createRaycaster } from './three/raycaster';
 import { Updatable } from './updatable';
 import { Character } from './character';
 import { Camera } from './camera';
 import { World } from './world';
-import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { PlayerAccountService } from '../player-account.service';
 import { PlayerAccount } from '../player-data';
+import { Monster } from './monster';
 
 export class Game {
   public scene!: THREE.Scene;
@@ -22,14 +22,14 @@ export class Game {
   private container: HTMLElement | undefined;
   private resizeObserver: ResizeObserver | undefined;
 
-  constructor() {}
+  constructor() { }
 
   public async initialize(playerAccountService: PlayerAccountService, playerObjectId?: string): Promise<void> {
     this.world = new World(playerAccountService);
     this.scene = new THREE.Scene();
     (window as any).scene = this.scene;
     this.scene.background = new THREE.Color(0x507339);
-    
+
     await this.world.initialize(playerObjectId);
     this.scene.add(this.world.scene);
     this.updatables.push(this.world);
@@ -63,8 +63,9 @@ export class Game {
     this.container = container;
     const { width, height } = this.container.getBoundingClientRect();
 
-    this.renderer =  new THREE.WebGLRenderer();
-    this.renderer.setSize(width, height);
+    this.renderer = new THREE.WebGLRenderer();
+    this.renderer.setSize(width / 2, height / 2);
+    this.renderer.domElement.classList.add('three-canvas');
     this.container.appendChild(this.renderer.domElement);
 
     this.labelRenderer = new CSS2DRenderer();
@@ -73,7 +74,7 @@ export class Game {
     this.labelRenderer.domElement.style.top = '0px';
     this.labelRenderer.domElement.style.pointerEvents = 'none';
     this.container.appendChild(this.labelRenderer.domElement);
-    
+
     this.camera.camera.aspect = width / height;
     this.camera.camera.updateProjectionMatrix();
 
@@ -81,10 +82,10 @@ export class Game {
       for (let entry of entries) {
         const { width, height } = entry.contentRect;
         if (this.renderer && this.labelRenderer) {
-            this.renderer.setSize(width, height);
-            this.labelRenderer.setSize(width, height);
-            this.camera.camera.aspect = width / height;
-            this.camera.camera.updateProjectionMatrix();
+          this.renderer.setSize(width / 2, height / 2);
+          this.labelRenderer.setSize(width, height);
+          this.camera.camera.aspect = width / height;
+          this.camera.camera.updateProjectionMatrix();
         }
       }
     });
@@ -93,15 +94,15 @@ export class Game {
 
   public unsetContainer() {
     if (this.renderer) {
-        this.renderer.domElement.remove();
-        this.renderer = undefined;
+      this.renderer.domElement.remove();
+      this.renderer = undefined;
     }
     if (this.labelRenderer) {
-        this.labelRenderer.domElement.remove();
-        this.labelRenderer = undefined;
+      this.labelRenderer.domElement.remove();
+      this.labelRenderer = undefined;
     }
     if (this.resizeObserver && this.container) {
-        this.resizeObserver.unobserve(this.container);
+      this.resizeObserver.unobserve(this.container);
     }
     this.container = undefined;
   }
@@ -130,6 +131,13 @@ export class Game {
         return character.playerAccount;
       }
 
+      const monster = intersection.object.userData['monster'] as Monster;
+      if (monster) {
+        this.playerCharacter?.setAttackTarget(monster);
+        monster.setAttackTarget(this.playerCharacter);
+        return;
+      }
+
       if (intersection.object.name.includes('Ground')) {
         this.playerCharacter?.setTargetPosition(intersection.point);
       }
@@ -139,35 +147,43 @@ export class Game {
 
   private runUpdateLoop = () => {
     if (this.simulatedTimeMs == undefined) {
-        this.simulatedTimeMs = Date.now();
+      this.simulatedTimeMs = Date.now();
     }
 
     let curTime = Date.now();
     let updateCount = 0;
     while (this.simulatedTimeMs < curTime) {
-        this.update(this.TIME_STEP);
+      this.update(this.TIME_STEP);
 
-        this.simulatedTimeMs += 1000 * this.TIME_STEP;
+      this.simulatedTimeMs += 1000 * this.TIME_STEP;
 
-        updateCount++;
-        if (updateCount > 10) {
-            this.simulatedTimeMs = curTime;
-            break;
-        }
+      updateCount++;
+      if (updateCount > 10) {
+        this.simulatedTimeMs = curTime;
+        break;
+      }
     }
     requestAnimationFrame(this.runUpdateLoop);
   }
 
   public render() {
     if (this.renderer && this.labelRenderer) {
-        this.renderer.render(this.scene, this.camera.camera);
-        this.labelRenderer.render(this.scene, this.camera.camera);
+      this.renderer.render(this.scene, this.camera.camera);
+      this.labelRenderer.render(this.scene, this.camera.camera);
     }
   }
 
   private update = (timeStep: number) => {
     for (const updatable of this.updatables) {
       updatable.update(timeStep);
+    }
+
+    for (let i = this.world.monsters.length - 1; i >= 0; i--) {
+      const monster = this.world.monsters[i];
+      if (monster.isDead) {
+        this.world.scene.remove(monster.model);
+        this.world.monsters.splice(i, 1);
+      }
     }
   }
 }

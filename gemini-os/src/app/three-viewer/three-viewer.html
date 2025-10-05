@@ -6,4 +6,7 @@
   <div class="renderer-container" #rendererContainer (click)="onCanvasClick($event)">
   </div>
   <app-chatbox [loggedInPlayer]="loggedInPlayer"></app-chatbox>
+  <div class="respawn-container" *ngIf="isPlayerDead">
+    <button (click)="respawn()">Respawn</button>
+  </div>
 </ng-container>
