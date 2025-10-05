@@ -16,16 +16,17 @@ export class Game {
   private labelRenderer: CSS2DRenderer | undefined;
   private updatables: Updatable[] = [];
   private world!: World;
+  public showMessage: ((message: string) => void) | undefined;
 
   private simulatedTimeMs!: number;
   private readonly TIME_STEP = 1 / 60;
   private container: HTMLElement | undefined;
   private resizeObserver: ResizeObserver | undefined;
 
-  constructor() { }
+  constructor(private playerAccountService: PlayerAccountService) { }
 
-  public async initialize(playerAccountService: PlayerAccountService, playerObjectId?: string): Promise<void> {
-    this.world = new World(playerAccountService);
+  public async initialize(playerObjectId?: string): Promise<void> {
+    this.world = new World(this.playerAccountService);
     this.scene = new THREE.Scene();
     (window as any).scene = this.scene;
     this.scene.background = new THREE.Color(0x507339);
@@ -123,11 +124,35 @@ export class Game {
       this.renderer
     );
 
-    if (intersects.length > 0) {
-      const intersection = intersects[0];
+          if (intersects.length > 0) {
+            const intersection = intersects[0];
+    
+            if (intersection.object.name.includes('Door')) {
+              if (this.playerCharacter) {
+                const playerAccount = this.playerCharacter.playerAccount;
+            if (playerAccount.inventory.keys > 0) {
+              const newInventory = { ...playerAccount.inventory, keys: playerAccount.inventory.keys - 1 };
+              this.scene.remove(intersection.object);
+              this.world.doorsOpened++;
+              this.playerAccountService.updatePlayerAccounts(accounts => {
+                const account = accounts.find(a => a.objectId === playerAccount.objectId);
+                if (account) {
+                  account.inventory = newInventory;
+                }
+              });
+              if (this.showMessage) {
+                this.showMessage(`Door opened! Keys left: ${playerAccount.inventory.keys}, Doors opened: ${this.world.doorsOpened}`);
+              }
+            } else {
+              if (this.showMessage) {
+                this.showMessage('You need a key to open this door!');
+              }
+            }
+          }
+          return;
+        }
 
-      const character = intersection.object.userData['character'] as Character;
-      if (character && character !== this.playerCharacter) {
+        const character = intersection.object.userData['character'] as Character;      if (character && character !== this.playerCharacter) {
         return character.playerAccount;
       }
 
@@ -139,7 +164,16 @@ export class Game {
       }
 
       if (intersection.object.name.includes('Ground')) {
-        this.playerCharacter?.setTargetPosition(intersection.point);
+        if (this.playerCharacter) {
+          const groundNumber = parseInt(intersection.object.name.replace('Ground', ''), 10);
+          if (groundNumber === this.world.doorsOpened) {
+            this.playerCharacter?.setTargetPosition(intersection.point);
+          } else {
+            if (this.showMessage) {
+              this.showMessage(`You need to open ${groundNumber} doors to access this area.`);
+            }
+          }
+        }
       }
     }
     return;
@@ -176,6 +210,16 @@ export class Game {
   private update = (timeStep: number) => {
     for (const updatable of this.updatables) {
       updatable.update(timeStep);
+    }
+
+    if (this.world.playerCharacter && !this.world.playerCharacter.attackTarget) {
+      for (const monster of this.world.monsters) {
+        const distance = this.world.playerCharacter.position.distanceTo(monster.position);
+        if (distance <= 20 && !monster.isDead) {
+          this.world.playerCharacter.setAttackTarget(monster);
+          break;
+        }
+      }
     }
 
     for (let i = this.world.monsters.length - 1; i >= 0; i--) {

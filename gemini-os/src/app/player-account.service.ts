@@ -46,8 +46,14 @@ export class PlayerAccountService {
   }
 
   updatePlayerAccounts(modifier: (accounts: PlayerAccount[]) => void) {
-    const currentAccounts = this._playerAccounts.value;
+    const currentAccounts = [...this._playerAccounts.value]; // Create a new array to ensure change detection
     modifier(currentAccounts);
     this._playerAccounts.next(currentAccounts);
+
+    const updatedCurrentPlayer = currentAccounts.find(account => account.objectId === this._currentPlayerAccount.value?.objectId);
+    if (updatedCurrentPlayer) {
+      // Emit a new object to ensure change detection is triggered
+      this._currentPlayerAccount.next({ ...updatedCurrentPlayer });
+    }
   }
 }

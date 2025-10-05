@@ -50,17 +50,18 @@ export class LoginScreenComponent {
 
       const numAccounts = accounts.length;
       const newAccount: PlayerAccount = {
-        objectId: `Player${numAccounts}`,
+        objectId: this.username,
         username: this.username,
         password: this.password,
         color: '#FFFFFF',
-        hairColor: this.generateRandomHexColor(), // Random hair color for new accounts
-        uvShift: { x: (numAccounts % 8) * 0.125, y: Math.floor(numAccounts / 8) * 0.125 },
+        hairColor: '#000000',
         inventory: {
           keys: 0,
           gold: 0,
           healthPotions: 0,
         },
+        uvShift: { x: 0, y: 0 },
+        level: 1,
       };
 
       this.playerAccountService.updatePlayerAccounts(currentAccounts => {

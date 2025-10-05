@@ -13,6 +13,7 @@ export class World implements Updatable {
   public scene!: THREE.Object3D;
   public characters: Character[] = [];
   public monsters: Monster[] = [];
+  public doorsOpened: number = 0;
 
   public playerCharacter: Character | undefined;
   private playerObjectId: string | undefined;
@@ -76,7 +77,7 @@ export class World implements Updatable {
         // Only create NPCs here
         if (this.spawnPoints[account.objectId]) {
             const characterObject = SkeletonUtils.clone(this.characterModel);
-            const character = new Character(characterObject, this.scene, this.animations, account);
+            const character = new Character(characterObject, this.scene, this.animations, account, this.playerAccountService);
 
             const spawnPoint = this.spawnPoints[account.objectId];
             character.position.copy(spawnPoint);
@@ -97,7 +98,7 @@ export class World implements Updatable {
     }
 
     const characterObject = SkeletonUtils.clone(this.characterModel);
-    const character = new Character(characterObject, this.scene, this.animations, player);
+    const character = new Character(characterObject, this.scene, this.animations, player, this.playerAccountService);
 
     const spawnPoint = this.spawnPoints['Spawn'];
     if (spawnPoint) {

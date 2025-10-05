@@ -3,6 +3,7 @@ import { Updatable } from './updatable';
 import { PlayerAccount } from '../player-data';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { Monster } from './monster';
+import { PlayerAccountService } from '../player-account.service';
 
 
 export class Character implements Updatable {
@@ -30,7 +31,7 @@ export class Character implements Updatable {
   public lastMonsterSearchTime = 0;
   public monsterSearchCooldown = 0;
 
-  constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], public playerAccount: PlayerAccount) {
+  constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], public playerAccount: PlayerAccount, private playerAccountService: PlayerAccountService) {
     this.model.traverse((node) => {
       node.userData['character'] = this;
     });
@@ -60,7 +61,7 @@ export class Character implements Updatable {
 
     const labelDiv = document.createElement('div');
     labelDiv.className = 'username-label';
-    labelDiv.textContent = this.playerAccount.username;
+    labelDiv.textContent = `${this.playerAccount.username} (Lvl ${this.playerAccount.level})`;
     labelDiv.style.color = this.playerAccount.color;
 
     this.usernameLabel = new CSS2DObject(labelDiv);
@@ -132,7 +133,6 @@ export class Character implements Updatable {
 
   public setAttackTarget(monster: Monster) {
     if (this.isDead) return;
-    console.log('Character attacking monster', monster);
     this.attackTarget = monster;
     this.targetPosition = monster.position;
     monster.setAttackTarget(this);
@@ -157,7 +157,6 @@ export class Character implements Updatable {
       this.healthBar.visible = false;
       console.log('Character is dead');
     } else {
-      console.log(`Character health: ${this.health}/${this.maxHealth}`);
     }
   }
 
@@ -176,8 +175,23 @@ export class Character implements Updatable {
     }
 
     if (this.attackTarget) {
+      const distanceToTarget = this.position.distanceTo(this.attackTarget.position);
+      if (distanceToTarget > 20) {
+        this.attackTarget = null;
+        this.targetPosition = null;
+        return;
+      }
+
       if (this.attackTarget.isDead || this.attackTarget.isDying) {
         this.healToFull();
+        if (this.attackTarget.isDead) {
+          this.playerAccountService.updatePlayerAccounts((accounts: PlayerAccount[]) => {
+            const account = accounts.find((a: PlayerAccount) => a.objectId === this.playerAccount.objectId);
+            if (account) {
+              account.inventory = { ...account.inventory, gold: account.inventory.gold + 5 };
+            }
+          });
+        }
         this.attackTarget = null;
         this.targetPosition = null;
       } else {
@@ -192,9 +206,20 @@ export class Character implements Updatable {
           this.switchToAction(this.actionAction);
           this.model.lookAt(this.attackTarget.position);
           if (Date.now() - this.lastAttackTime > this.attackCooldown * 1000) {
-            console.log('Character dealing damage');
-            this.attackTarget.takeDamage(10);
+            const damage = this.playerAccount.level * 10;
+            this.attackTarget.takeDamage(damage);
             this.lastAttackTime = Date.now();
+
+            if (this.attackTarget.isDying) {
+              this.playerAccount.inventory.gold += 5;
+              console.log('gave 5 gold, updated inventory: ', this.playerAccount.inventory);
+              this.playerAccountService.updatePlayerAccounts((accounts: PlayerAccount[]) => {
+                const account = accounts.find((a: PlayerAccount) => a.objectId === this.playerAccount.objectId);
+                if (account) {
+                  account.inventory.gold = this.playerAccount.inventory.gold;
+                }
+              });
+          }
           }
         }
       }

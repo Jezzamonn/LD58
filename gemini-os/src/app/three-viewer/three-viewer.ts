@@ -18,7 +18,7 @@ import { InventoryComponent } from '../inventory/inventory';
   templateUrl: './three-viewer.html',
   styleUrls: ['./three-viewer.scss']
 })
-export class ThreeViewerComponent implements OnDestroy {
+export class ThreeViewerComponent implements OnDestroy, AfterViewInit {
   @ViewChild('rendererContainer') set rendererContainer(container: ElementRef) {
     if (container) {
       this.game.setContainer(container.nativeElement);
@@ -39,11 +39,18 @@ export class ThreeViewerComponent implements OnDestroy {
   private gameService = inject(GameService);
   private renderLoopHandle: number | undefined;
 
+  @ViewChild('messageDisplay') messageDisplay!: ElementRef<HTMLDivElement>;
+  private messageTimeout: any;
+
   constructor() {
     this.game = this.gameService.getGame();
     this.playerAccountService.playerAccounts$.subscribe(accounts => {
       this.allPlayerAccounts = accounts;
     });
+  }
+
+  ngAfterViewInit(): void {
+    this.game.showMessage = this.showMessage.bind(this);
   }
 
   ngOnDestroy(): void {
@@ -75,7 +82,20 @@ export class ThreeViewerComponent implements OnDestroy {
       if (this.game.playerCharacter?.isDead) {
         this.isPlayerDead = true;
       }
-      this.renderLoopHandle = requestAnimationFrame(() => this.runRenderLoop());
+    } else {
+      this.isPlayerDead = false;
+    }
+    this.renderLoopHandle = requestAnimationFrame(() => this.runRenderLoop());
+  }
+
+  showMessage(message: string) {
+    if (this.messageDisplay) {
+      clearTimeout(this.messageTimeout);
+      this.messageDisplay.nativeElement.textContent = message;
+      this.messageDisplay.nativeElement.style.display = 'block';
+      this.messageTimeout = setTimeout(() => {
+        this.messageDisplay.nativeElement.style.display = 'none';
+      }, 5000);
     }
   }
 

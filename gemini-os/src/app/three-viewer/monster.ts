@@ -100,13 +100,11 @@ export class Monster implements Updatable {
       this.healthBar.visible = false;
       console.log('Monster is dead');
     } else {
-      console.log(`Monster health: ${this.health}/${this.maxHealth}`);
     }
   }
 
   public setAttackTarget(character: Character) {
     if (this.state === 'dead') return;
-    console.log('Monster attacking character', character);
     this.attackTarget = character;
     this.state = 'attacking';
   }
@@ -157,7 +155,6 @@ export class Monster implements Updatable {
           this.switchToAction(this.attackAction);
           this.model.lookAt(this.attackTarget.position);
           if (Date.now() - this.lastAttackTime > this.attackCooldown * 1000) {
-            console.log('Monster dealing damage');
             this.attackTarget.takeDamage(5);
             this.lastAttackTime = Date.now();
           }

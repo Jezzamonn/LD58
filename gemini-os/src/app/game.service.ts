@@ -13,7 +13,7 @@ export class GameService {
 
   public getGame(): Game {
     if (!this.game) {
-      this.game = new Game();
+      this.game = new Game(this.playerAccountService);
       this.initializeGame(); // Initialize immediately
     }
     return this.game;
@@ -29,6 +29,6 @@ export class GameService {
 
   private async _initializeGame(): Promise<void> {
     // The game is created in getGame, so this.game is defined.
-    await this.game!.initialize(this.playerAccountService);
+    await this.game!.initialize();
   }
 }
