@@ -12,15 +12,15 @@ export class World implements Updatable {
     public static async load(): Promise<World> {
         const loader = new GLTFLoader();
         const gltf = await loader.loadAsync('public/mesh/world.glb');
-        return new World(gltf.scene);
+        return new World(gltf.scene, gltf.animations);
     }
 
-    private constructor(scene: THREE.Object3D) {
+    private constructor(scene: THREE.Object3D, private animations: THREE.AnimationClip[]) {
         this.scene = scene;
 
         scene.traverse((object) => {
             if (object.name && object.name.includes('Character')) {
-                const character = new Character(object);
+                const character = new Character(object, this.scene, this.animations);
                 character.position.copy(object.position);
                 this.characters.push(character);
 

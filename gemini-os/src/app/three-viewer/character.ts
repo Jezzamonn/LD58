@@ -6,14 +6,19 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 export class Character implements Updatable {
   private targetPosition: THREE.Vector3 | null = null;
   private speed = 15;
+  private raycaster = new THREE.Raycaster();
 
-  constructor(private model: THREE.Object3D) {}
+  private mixer: THREE.AnimationMixer;
+  private idleAction: THREE.AnimationAction;
+  private walkAction: THREE.AnimationAction;
+  private currentAction: THREE.AnimationAction;
 
-  public static async load(scene: THREE.Scene): Promise<Character> {
-    const loader = new GLTFLoader();
-    const gltf = await loader.loadAsync('public/mesh/character.glb');
-    const character = new Character(gltf.scene);
-    return character;
+  constructor(private model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[]) {
+    this.mixer = new THREE.AnimationMixer(this.model);
+    this.idleAction = this.mixer.clipAction(this.animations.find(a => a.name === 'Idle')!);
+    this.walkAction = this.mixer.clipAction(this.animations.find(a => a.name === 'Walk')!);
+    this.currentAction = this.idleAction;
+    this.currentAction.play();
   }
 
   public get position(): THREE.Vector3 {
@@ -24,8 +29,17 @@ export class Character implements Updatable {
     this.targetPosition = position;
   }
 
+  private switchToAction(action: THREE.AnimationAction) {
+    if (this.currentAction !== action) {
+      this.currentAction.fadeOut(0.2);
+      action.reset().fadeIn(0.2).play();
+      this.currentAction = action;
+    }
+  }
+
   update(timeStep: number) {
     if (this.targetPosition) {
+      this.switchToAction(this.walkAction);
       const direction = new THREE.Vector3().subVectors(this.targetPosition, this.model.position);
       if (direction.length() > 1.5 * this.speed * timeStep) {
         direction.normalize();
@@ -34,6 +48,17 @@ export class Character implements Updatable {
       } else {
         this.targetPosition = null;
       }
+    } else {
+        this.switchToAction(this.idleAction);
     }
+
+    this.raycaster.set(new THREE.Vector3(this.model.position.x, 10, this.model.position.z), new THREE.Vector3(0, -1, 0));
+    const intersects = this.raycaster.intersectObjects(this.scene.children, true);
+    const groundIntersection = intersects.find((intersect) => intersect.object.name.includes('Ground'));
+    if (groundIntersection) {
+      this.model.position.y = groundIntersection.point.y;
+    }
+
+    this.mixer.update(timeStep);
   }
 }
