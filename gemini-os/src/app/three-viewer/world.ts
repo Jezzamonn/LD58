@@ -4,40 +4,45 @@ import { Character } from './character';
 import { Updatable } from './updatable';
 
 export class World implements Updatable {
-    public scene!: THREE.Object3D;
-    public characters: Character[] = [];
+  public scene!: THREE.Object3D;
+  public characters: Character[] = [];
 
-    public playerCharacter: Character | undefined;
+  public playerCharacter: Character | undefined;
 
-    public static async load(): Promise<World> {
-        const loader = new GLTFLoader();
-        const gltf = await loader.loadAsync('public/mesh/world.glb');
-        return new World(gltf.scene, gltf.animations);
-    }
+  public static async load(): Promise<World> {
+    const loader = new GLTFLoader();
+    const gltf = await loader.loadAsync('public/mesh/world.glb');
+    return new World(gltf.scene, gltf.animations);
+  }
 
-    private constructor(scene: THREE.Object3D, private animations: THREE.AnimationClip[]) {
-        this.scene = scene;
+  private constructor(
+    scene: THREE.Object3D,
+    private animations: THREE.AnimationClip[],
+  ) {
+    this.scene = scene;
 
-        scene.traverse((object) => {
-            if (object.name && object.name.includes('Character')) {
-                const character = new Character(object, this.scene, this.animations);
-                character.position.copy(object.position);
-                this.characters.push(character);
+    scene.traverse((object) => {
+      if (object.name && object.name.includes('Character')) {
+        const character = new Character(object, this.scene, this.animations);
+        character.position.copy(object.position);
+        this.characters.push(character);
 
-                if (object.name.includes('Player')) {
-                    this.playerCharacter = character;
-                }
-            }
-        });
-    }
-
-    public getCharacters(): Character[] {
-        return this.characters;
-    }
-
-    public update(timeStep: number): void {
-        for (const character of this.characters) {
-            character.update(timeStep);
+        if (object.name.includes('Player')) {
+          this.playerCharacter = character;
         }
+
+        character.shiftBodyUVs();
+      }
+    });
+  }
+
+  public getCharacters(): Character[] {
+    return this.characters;
+  }
+
+  public update(timeStep: number): void {
+    for (const character of this.characters) {
+      character.update(timeStep);
     }
+  }
 }

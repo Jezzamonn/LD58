@@ -65,4 +65,22 @@ export class Character implements Updatable {
 
     this.mixer.update(timeStep);
   }
+
+  public shiftBodyUVs() {
+    console.log('shiftBodyUVs called');
+    this.model.traverse((node) => {
+      if ((node as THREE.Mesh).isMesh && node.name === 'Body') {
+        console.log(node);
+        const mesh = node as THREE.Mesh;
+        const uv = mesh.geometry.attributes['uv'];
+        if (uv) {
+          console.log('UVs found', uv);
+          for (let i = 0; i < uv.array.length; i += 2) {
+            uv.array[i] += 0.5;
+          }
+          uv.needsUpdate = true;
+        }
+      }
+    });
+  }
 }
