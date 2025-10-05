@@ -1,8 +1,8 @@
 import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ProgramStateManager } from '../program-state';
-import { INITIAL_PLAYER_ACCOUNTS, PlayerAccount } from '../player-data';
+import { PlayerAccount } from '../player-data';
 import { CommonModule } from '@angular/common';
+import { PlayerAccountService } from '../player-account.service';
 
 @Component({
   selector: 'app-login-screen',
@@ -19,33 +19,20 @@ export class LoginScreenComponent {
   errorMessage = '';
   isNewAccount = false;
 
-  private programStateManager = inject(ProgramStateManager);
-  private playerAccounts: PlayerAccount[] = [];
-
-  ngOnInit() {
-    this.loadPlayerAccounts();
-  }
-
-  loadPlayerAccounts() {
-    const savedAccounts = this.programStateManager.loadState('playerAccounts');
-    if (savedAccounts) {
-      this.playerAccounts = savedAccounts;
-    } else {
-      this.playerAccounts = [...INITIAL_PLAYER_ACCOUNTS];
-      this.programStateManager.saveState('playerAccounts', this.playerAccounts);
-    }
-  }
+  private playerAccountService = inject(PlayerAccountService);
 
   onLogin() {
-    const account = this.playerAccounts.find(
-      (acc) => acc.username === this.username && acc.password === this.password
-    );
+    this.playerAccountService.playerAccounts$.subscribe(accounts => {
+      const account = accounts.find(
+        (acc) => acc.username === this.username && acc.password === this.password
+      );
 
-    if (account) {
-      this.loggedIn.emit(account);
-    } else {
-      this.errorMessage = 'Invalid username or password.';
-    }
+      if (account) {
+        this.loggedIn.emit(account);
+      } else {
+        this.errorMessage = 'Invalid username or password.';
+      }
+    });
   }
 
   onCreateAccount() {
@@ -54,19 +41,23 @@ export class LoginScreenComponent {
       return;
     }
 
-    if (this.playerAccounts.some((acc) => acc.username === this.username)) {
-      this.errorMessage = 'Username already exists.';
-      return;
-    }
+    this.playerAccountService.playerAccounts$.subscribe(accounts => {
+      if (accounts.some((acc) => acc.username === this.username)) {
+        this.errorMessage = 'Username already exists.';
+        return;
+      }
 
-    const newAccount: PlayerAccount = {
-      objectId: 'PlayerCharacter',
-      username: this.username,
-      password: this.password,
-    };
-    this.playerAccounts.push(newAccount);
-    this.programStateManager.saveState('playerAccounts', this.playerAccounts);
-    this.loggedIn.emit(newAccount);
+      const newAccount: PlayerAccount = {
+        objectId: 'PlayerCharacter',
+        username: this.username,
+        password: this.password,
+      };
+
+      this.playerAccountService.updatePlayerAccounts(currentAccounts => {
+        currentAccounts.push(newAccount);
+      });
+      this.loggedIn.emit(newAccount);
+    });
   }
 
   toggleNewAccountMode() {

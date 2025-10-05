@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Updatable } from './updatable';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
 
 export class Character implements Updatable {
@@ -12,8 +13,9 @@ export class Character implements Updatable {
   private idleAction: THREE.AnimationAction;
   private walkAction: THREE.AnimationAction;
   private currentAction: THREE.AnimationAction;
+  public usernameLabel!: CSS2DObject;
 
-  constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[]) {
+  constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], username: string) {
     this.model.traverse((node) => {
       node.userData['character'] = this;
     });
@@ -33,6 +35,14 @@ export class Character implements Updatable {
         }
       }
     }
+
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'username-label';
+    labelDiv.textContent = username;
+
+    this.usernameLabel = new CSS2DObject(labelDiv);
+    this.usernameLabel.position.set(0, 20, 0);
+    this.model.add(this.usernameLabel);
 
     this.mixer = new THREE.AnimationMixer(this.model);
     this.idleAction = this.mixer.clipAction(this.animations.find(a => a.name === 'Idle')!);

@@ -6,6 +6,8 @@ import { ChatManager } from '../chat-manager';
 import { createRaycaster } from './three/raycaster';
 import { LoginScreenComponent } from '../login-screen/login-screen';
 import { PlayerAccount } from '../player-data';
+import { PlayerAccountService } from '../player-account.service';
+import { World } from './world';
 
 import { CommonModule } from '@angular/common';
 
@@ -23,10 +25,17 @@ export class ThreeViewerComponent implements AfterViewInit {
   game!: Game;
   isLoggedIn: boolean = false;
   loggedInPlayer: PlayerAccount | undefined;
+  private allPlayerAccounts: PlayerAccount[] = [];
 
   private chatManager = inject(ChatManager);
+  private playerAccountService = inject(PlayerAccountService);
+  private world = inject(World);
 
-  constructor() { }
+  constructor() {
+    this.playerAccountService.playerAccounts$.subscribe(accounts => {
+      this.allPlayerAccounts = accounts;
+    });
+  }
 
   ngAfterViewInit(): void {
     // Game is initialized after successful login
@@ -37,7 +46,7 @@ export class ThreeViewerComponent implements AfterViewInit {
     this.loggedInPlayer = player;
     // Delay game initialization to ensure rendererContainer is available in the DOM
     setTimeout(() => {
-      this.game = new Game(this.rendererContainer.nativeElement, this.loggedInPlayer!.objectId);
+      this.game = new Game(this.rendererContainer.nativeElement, this.loggedInPlayer!.objectId, this.world);
     });
   }
 
@@ -50,8 +59,11 @@ export class ThreeViewerComponent implements AfterViewInit {
 
       const character = intersection.object.userData['character'];
       if (character && character !== this.game.world.playerCharacter) {
+        const clickedPlayerAccount = this.allPlayerAccounts.find(acc => acc.objectId === character.model.name);
+        const username = clickedPlayerAccount ? clickedPlayerAccount.username : character.model.name;
+
         this.chatManager.publishMessage({
-          username: 'NPC',
+          username: username,
           message: 'Hello there!',
           color: '#00FF00',
         });

@@ -5,5 +5,5 @@
 <ng-container *ngIf="isLoggedIn">
   <div class="renderer-container" #rendererContainer (click)="onCanvasClick($event)">
   </div>
-  <app-chatbox></app-chatbox>
+  <app-chatbox [loggedInPlayer]="loggedInPlayer"></app-chatbox>
 </ng-container>

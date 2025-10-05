@@ -2,29 +2,36 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Character } from './character';
 import { Updatable } from './updatable';
+import { PlayerAccountService } from '../player-account.service';
+import { PlayerAccount } from '../player-data';
+import { firstValueFrom, take } from 'rxjs';
 
 export class World implements Updatable {
   public scene!: THREE.Object3D;
   public characters: Character[] = [];
 
   public playerCharacter: Character | undefined;
+  private playerObjectId!: string;
 
-  public static async load(playerObjectId: string): Promise<World> {
+  constructor(
+    private playerAccountService: PlayerAccountService,
+  ) { }
+
+  public async initialize(playerObjectId: string): Promise<void> {
+    this.playerObjectId = playerObjectId;
     const loader = new GLTFLoader();
     const gltf = await loader.loadAsync('public/mesh/world.glb');
-    return new World(gltf.scene, gltf.animations, playerObjectId);
-  }
+    this.scene = gltf.scene;
+    const animations = gltf.animations;
 
-  private constructor(
-    scene: THREE.Object3D,
-    private animations: THREE.AnimationClip[],
-    private playerObjectId: string,
-  ) {
-    this.scene = scene;
+    const playerAccounts = await firstValueFrom(this.playerAccountService.playerAccounts$.pipe(take(1)));
 
-    scene.traverse((object) => {
+    this.scene.traverse((object) => {
       if (object.name && object.name.includes('Character')) {
-        const character = new Character(object, this.scene, this.animations);
+        const account = playerAccounts.find(acc => acc.objectId === object.name);
+        const username = account ? account.username : object.name;
+
+        const character = new Character(object, this.scene, animations, username);
         character.position.copy(object.position);
         this.characters.push(character);
 
@@ -34,10 +41,7 @@ export class World implements Updatable {
       }
     });
 
-    console.log(`Found ${this.characters.length} characters.`);
-
     if (this.characters.length >= 2) {
-      console.log(`Shifting UVs for second character: ${this.characters[1].model.name}`);
       this.characters[1].shiftBodyUVs();
     }
   }

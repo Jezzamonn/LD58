@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, inject, Input } from '@angular/core';
 import { ChatManager, ChatMessage } from '../chat-manager';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
+import { PlayerAccount } from '../player-data';
 
 @Component({
   selector: 'app-chatbox',
@@ -12,6 +13,8 @@ import { CommonModule } from '@angular/common';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatboxComponent implements OnDestroy {
+  @Input() loggedInPlayer: PlayerAccount | undefined;
+
   messages: ChatMessage[] = [];
   isOpen = false;
   copiedMessage: ChatMessage | null = null;
@@ -24,9 +27,9 @@ export class ChatboxComponent implements OnDestroy {
 
   constructor() {
     this.subscription = this.chatManager.messages$.subscribe(message => {
-      this.messages.unshift(message);
+      this.messages.push(message);
       if (this.messages.length > 7) {
-        this.messages.pop();
+        this.messages.shift();
       }
       this.isOpen = true;
       this.showResponseOptions = true;
@@ -52,7 +55,7 @@ export class ChatboxComponent implements OnDestroy {
 
   selectResponse(response: string) {
     this.chatManager.publishMessage({
-      username: 'Player',
+      username: this.loggedInPlayer?.username || 'Player',
       message: response,
       color: '#FFFFFF',
     });
