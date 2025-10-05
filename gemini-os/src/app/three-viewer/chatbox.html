@@ -1,8 +1,4 @@
 <div class="chatbox-container" [class.open]="isOpen">
-  <div *ngIf="currentDialogNode" class="npc-dialog">
-    <span>{{ activeCharacter?.username }}:</span>
-    <span>{{ currentDialogNode.npcText }}</span>
-  </div>
   <div class="messages">
     <div *ngFor="let message of messages" class="message">
       <span [style.color]="message.color">{{ message.username }}:</span>
