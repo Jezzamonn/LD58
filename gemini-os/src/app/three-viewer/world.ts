@@ -30,10 +30,15 @@ export class World implements Updatable {
         if (object.name.includes('Player')) {
           this.playerCharacter = character;
         }
-
-        character.shiftBodyUVs();
       }
     });
+
+    console.log(`Found ${this.characters.length} characters.`);
+
+    if (this.characters.length >= 2) {
+      console.log(`Shifting UVs for second character: ${this.characters[1].model.name}`);
+      this.characters[1].shiftBodyUVs();
+    }
   }
 
   public getCharacters(): Character[] {

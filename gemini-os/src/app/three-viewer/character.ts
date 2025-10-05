@@ -18,6 +18,22 @@ export class Character implements Updatable {
       node.userData['character'] = this;
     });
 
+    const hairObjects: THREE.Object3D[] = [];
+    this.model.traverse((node) => {
+      if (node.name.includes('Hair')) {
+        hairObjects.push(node);
+      }
+    });
+
+    if (hairObjects.length > 1) {
+      const hairToKeep = hairObjects[Math.floor(Math.random() * hairObjects.length)];
+      for (const hair of hairObjects) {
+        if (hair !== hairToKeep) {
+          hair.parent?.remove(hair);
+        }
+      }
+    }
+
     this.mixer = new THREE.AnimationMixer(this.model);
     this.idleAction = this.mixer.clipAction(this.animations.find(a => a.name === 'Idle')!);
     this.walkAction = this.mixer.clipAction(this.animations.find(a => a.name === 'Walk')!);
@@ -73,7 +89,6 @@ export class Character implements Updatable {
         const mesh = node as THREE.Mesh;
         const uv = mesh.geometry.attributes['uv'];
         if (uv) {
-          console.log('UVs found', uv);
           for (let i = 0; i < uv.array.length; i += 2) {
             uv.array[i] += 0.5;
           }
