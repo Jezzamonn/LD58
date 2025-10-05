@@ -17,8 +17,13 @@ import { CommonModule } from '@angular/common';
   templateUrl: './three-viewer.html',
   styleUrls: ['./three-viewer.scss']
 })
-export class ThreeViewerComponent implements AfterViewInit, OnDestroy {
-  @ViewChild('rendererContainer') rendererContainer!: ElementRef;
+export class ThreeViewerComponent implements OnDestroy {
+  @ViewChild('rendererContainer') set rendererContainer(container: ElementRef) {
+    if (container) {
+      this.game.setContainer(container.nativeElement);
+      this.runRenderLoop();
+    }
+  }
   @ViewChild(ChatboxComponent) chatboxComponent!: ChatboxComponent;
   @Input() window!: Window;
 
@@ -33,17 +38,15 @@ export class ThreeViewerComponent implements AfterViewInit, OnDestroy {
   private renderLoopHandle: number | undefined;
 
   constructor() {
+    this.game = this.gameService.getGame();
     this.playerAccountService.playerAccounts$.subscribe(accounts => {
       this.allPlayerAccounts = accounts;
     });
   }
 
-  ngAfterViewInit(): void {
-    // Game is initialized after successful login
-  }
-
   ngOnDestroy(): void {
     if (this.game) {
+      this.game.logout();
       this.game.unsetContainer();
     }
     if (this.renderLoopHandle) {
@@ -54,12 +57,7 @@ export class ThreeViewerComponent implements AfterViewInit, OnDestroy {
   onLoggedIn(player: PlayerAccount) {
     this.isLoggedIn = true;
     this.loggedInPlayer = player;
-    setTimeout(async () => {
-      await this.gameService.initializeGame(player);
-      this.game = this.gameService.getGame();
-      this.game.setContainer(this.rendererContainer.nativeElement);
-      this.runRenderLoop();
-    });
+    this.game.login(player);
   }
 
   private runRenderLoop() {

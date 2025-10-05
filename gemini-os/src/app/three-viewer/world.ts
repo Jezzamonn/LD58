@@ -15,7 +15,7 @@ export class World implements Updatable {
   public monsters: Monster[] = [];
 
   public playerCharacter: Character | undefined;
-  private playerObjectId!: string;
+  private playerObjectId: string | undefined;
 
   private characterModel!: THREE.Group;
   private animations!: THREE.AnimationClip[];
@@ -27,7 +27,7 @@ export class World implements Updatable {
     private playerAccountService: PlayerAccountService,
   ) { }
 
-  public async initialize(playerObjectId: string): Promise<void> {
+  public async initialize(playerObjectId?: string): Promise<void> {
     this.playerObjectId = playerObjectId;
     const loader = new GLTFLoader();
     const worldGltf = await loader.loadAsync('public/mesh/world.glb');
@@ -77,25 +77,59 @@ export class World implements Updatable {
   private updateCharacters(accounts: PlayerAccount[]): void {
     for (const account of accounts) {
       if (!this.characters.find(c => c.playerAccount.objectId === account.objectId)) {
-        const characterObject = SkeletonUtils.clone(this.characterModel);
-        const character = new Character(characterObject, this.scene, this.animations, account);
+        // Only create NPCs here
+        if (this.spawnPoints[account.objectId]) {
+            const characterObject = SkeletonUtils.clone(this.characterModel);
+            const character = new Character(characterObject, this.scene, this.animations, account);
 
-        const spawnPoint = this.spawnPoints[account.objectId] ?? this.spawnPoints['Spawn'];
-        if (spawnPoint) {
-          console.log(`Spawning ${account.username} at`, spawnPoint);
-          character.position.x = spawnPoint.x;
-          character.position.y = spawnPoint.y;
-          character.position.z = spawnPoint.z;
-        }
+            const spawnPoint = this.spawnPoints[account.objectId];
+            character.position.copy(spawnPoint);
 
-        this.characters.push(character);
-        this.scene.add(characterObject);
-
-        if (account.objectId === this.playerObjectId) {
-          this.playerCharacter = character;
+            this.characters.push(character);
+            this.scene.add(characterObject);
         }
       }
     }
+  }
+
+  public setPlayer(player: PlayerAccount) {
+    this.playerObjectId = player.objectId;
+    const existingCharacter = this.characters.find(c => c.playerAccount.objectId === player.objectId);
+    if (existingCharacter) {
+      this.playerCharacter = existingCharacter;
+    } else {
+      const characterObject = SkeletonUtils.clone(this.characterModel);
+      const character = new Character(characterObject, this.scene, this.animations, player);
+      
+      if (player.lastPosition) {
+        character.position.set(player.lastPosition.x, player.lastPosition.y, player.lastPosition.z);
+      } else {
+        const spawnPoint = this.spawnPoints[player.objectId] ?? this.spawnPoints['Spawn'];
+        if (spawnPoint) {
+          character.position.copy(spawnPoint);
+        }
+      }
+      
+      this.characters.push(character);
+      this.scene.add(characterObject);
+      this.playerCharacter = character;
+    }
+  }
+
+  public removePlayer() {
+    if (this.playerCharacter) {
+      const playerAccount = this.playerCharacter.playerAccount;
+      playerAccount.lastPosition = {
+        x: this.playerCharacter.position.x,
+        y: this.playerCharacter.position.y,
+        z: this.playerCharacter.position.z,
+      };
+      // Remove ANY character the player is controlling, including characters that were previously NPCs.
+      this.scene.remove(this.playerCharacter.model);
+      this.characters = this.characters.filter(c => c !== this.playerCharacter);
+    }
+    this.playerCharacter = undefined;
+    this.playerObjectId = undefined;
   }
 
   public getCharacters(): Character[] {

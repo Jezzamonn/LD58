@@ -1,4 +1,5 @@
-Make it so that the dialog in player data is represented in sections where each section is an array of              │
-│   either: npcText, choices or action, where action for now is just the ability to unlock dialog options for           │
-│   other characters. Each section should have an id, for what the conversation is. Then the chat, make it so           │
-│   that the npcText and options don't need to be sent at the same time.  
+Make it so that the dialog tree can trigger a function for unlocking text. Maybe it can be a command type that has the character and an option id to unlock.
+
+And also make it so that locked dialog options don't appear in the chat at all.
+
+Flesh out the dialog more: The player should be able to get the password from the noob player and the pro player. The pro player should require a longer dialog

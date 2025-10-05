@@ -14,20 +14,21 @@ export class GameService {
   public getGame(): Game {
     if (!this.game) {
       this.game = new Game();
+      this.initializeGame(); // Initialize immediately
     }
     return this.game;
   }
 
-  public initializeGame(player: PlayerAccount): Promise<void> {
+  private initializeGame(): Promise<void> {
     if (this.initializePromise) {
       return this.initializePromise;
     }
-    this.initializePromise = this._initializeGame(player);
+    this.initializePromise = this._initializeGame();
     return this.initializePromise;
   }
 
-  private async _initializeGame(player: PlayerAccount): Promise<void> {
-    const game = this.getGame();
-    await game.initialize(this.playerAccountService, player.objectId);
+  private async _initializeGame(): Promise<void> {
+    // The game is created in getGame, so this.game is defined.
+    await this.game!.initialize(this.playerAccountService);
   }
 }

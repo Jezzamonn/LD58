@@ -24,7 +24,7 @@ export class Game {
 
   constructor() {}
 
-  public async initialize(playerAccountService: PlayerAccountService, playerObjectId: string): Promise<void> {
+  public async initialize(playerAccountService: PlayerAccountService, playerObjectId?: string): Promise<void> {
     this.world = new World(playerAccountService);
     this.scene = new THREE.Scene();
     (window as any).scene = this.scene;
@@ -49,6 +49,14 @@ export class Game {
     this.scene.add(directionalLight);
 
     this.runUpdateLoop();
+  }
+
+  public login(player: PlayerAccount) {
+    this.world.setPlayer(player);
+  }
+
+  public logout() {
+    this.world.removePlayer();
   }
 
   public setContainer(container: HTMLElement) {

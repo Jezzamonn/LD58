@@ -18,6 +18,7 @@ export interface PlayerAccount {
   color: string;
   dialogTree?: DialogTree;
   uvShift: { x: number, y: number };
+  lastPosition?: { x: number, y: number, z: number };
 }
 
 export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
