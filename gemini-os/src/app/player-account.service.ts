@@ -16,22 +16,23 @@ export class PlayerAccountService {
   }
 
   private loadPlayerAccounts() {
-    const savedAccounts = this.programStateManager.loadState('playerAccounts');
-    if (savedAccounts) {
-      this._playerAccounts.next(savedAccounts);
-    } else {
-      this._playerAccounts.next([...INITIAL_PLAYER_ACCOUNTS]);
-    }
+    this._playerAccounts.next([...INITIAL_PLAYER_ACCOUNTS]);
+  }
+
+  getAccount(id: string): PlayerAccount | undefined {
+    return this._playerAccounts.value.find(p => p.objectId === id);
   }
 
   unlockOption(playerId: string, optionId: string) {
-    const currentAccounts = this._playerAccounts.value;
+    console.log(`Unlocking ${optionId} for ${playerId}`);
+    const currentAccounts = [...this._playerAccounts.value];
     const player = currentAccounts.find(p => p.objectId === playerId);
     if (player) {
       if (!player.unlockedOptions) {
         player.unlockedOptions = {};
       }
       player.unlockedOptions[optionId] = true;
+      console.log(player.unlockedOptions);
       this._playerAccounts.next(currentAccounts);
       this.programStateManager.saveState('playerAccounts', currentAccounts);
     }

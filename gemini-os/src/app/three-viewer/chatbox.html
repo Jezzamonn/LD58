@@ -10,7 +10,7 @@
     </div>
   </div>
   <div class="response-options" *ngIf="showResponseOptions">
-    <button *ngFor="let choice of responseOptions" (click)="selectResponse(choice)" class="response-button" [disabled]="choice.locked">
+    <button *ngFor="let choice of responseOptions" (click)="selectResponse(choice)" class="response-button">
       {{ choice.text }}
     </button>
   </div>

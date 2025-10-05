@@ -28,21 +28,31 @@ export class ChatboxComponent implements OnDestroy {
   private chatManager = inject(ChatManager);
   private cdr = inject(ChangeDetectorRef);
   private playerAccountService = inject(PlayerAccountService);
-  private subscription: Subscription;
+  private subscriptions = new Subscription();
 
   constructor() {
-    this.subscription = this.chatManager.messages$.subscribe(message => {
-      this.messages.push(message);
-      if (this.messages.length > 7) {
-        this.messages.shift();
-      }
-      this.isOpen = true;
-      this.cdr.markForCheck();
-    });
+    this.subscriptions.add(
+      this.chatManager.messages$.subscribe(message => {
+        this.messages.push(message);
+        if (this.messages.length > 7) {
+          this.messages.shift();
+        }
+        this.isOpen = true;
+        this.cdr.markForCheck();
+      })
+    );
+
+    this.subscriptions.add(
+      this.playerAccountService.playerAccounts$.subscribe(accounts => {
+        if (this.activeCharacter) {
+          this.activeCharacter = accounts.find(a => a.objectId === this.activeCharacter?.objectId) || null;
+        }
+      })
+    );
   }
 
   ngOnDestroy() {
-    this.subscription.unsubscribe();
+    this.subscriptions.unsubscribe();
   }
 
   copyMessage(message: ChatMessage) {
@@ -103,14 +113,18 @@ export class ChatboxComponent implements OnDestroy {
         break;
 
       case 'playerChoice':
+        console.log('unlockedOptions', this.activeCharacter?.unlockedOptions);
         this.responseOptions = action.choices.filter(choice => {
-          return !choice.locked || (this.activeCharacter?.unlockedOptions && this.activeCharacter.unlockedOptions[choice.id]);
+          const character = this.playerAccountService.getAccount(this.activeCharacter?.objectId || '');
+          return !choice.locked || (character?.unlockedOptions && character.unlockedOptions[choice.id]);
         });
+        console.log('responseOptions', this.responseOptions);
         this.showResponseOptions = true;
         this.cdr.markForCheck();
         break;
 
       case 'unlock':
+        console.log('unlocking', action.unlocks);
         for (const unlock of action.unlocks) {
           const [playerId, optionId] = unlock.split('.');
           this.playerAccountService.unlockOption(playerId, optionId);
@@ -125,7 +139,8 @@ export class ChatboxComponent implements OnDestroy {
   }
 
   selectResponse(choice: DialogChoice) {
-    if (choice.locked && (!this.activeCharacter?.unlockedOptions || !this.activeCharacter.unlockedOptions[choice.id])) {
+    const character = this.playerAccountService.getAccount(this.activeCharacter?.objectId || '');
+    if (choice.locked && (!character?.unlockedOptions || !character.unlockedOptions[choice.id])) {
       this.errorMessage = 'This option is locked.';
       return;
     }
