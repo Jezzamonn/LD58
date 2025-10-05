@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Character } from './character';
+import { Monster } from './monster';
 import { Updatable } from './updatable';
 import { PlayerAccountService } from '../player-account.service';
 import { PlayerAccount } from '../player-data';
@@ -11,12 +12,15 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 export class World implements Updatable {
   public scene!: THREE.Object3D;
   public characters: Character[] = [];
+  public monsters: Monster[] = [];
 
   public playerCharacter: Character | undefined;
   private playerObjectId!: string;
 
   private characterModel!: THREE.Group;
   private animations!: THREE.AnimationClip[];
+  private monsterModel!: THREE.Group;
+  private monsterAnimations!: THREE.AnimationClip[];
   private spawnPoints: { [key: string]: THREE.Vector3 } = {};
 
   constructor(
@@ -32,12 +36,32 @@ export class World implements Updatable {
     const characterGltf = await loader.loadAsync('public/mesh/character.glb');
     this.characterModel = characterGltf.scene;
     this.animations = characterGltf.animations;
+    console.log('Character animations:', this.animations.map(a => a.name));
+
+    const monsterGltf = await loader.loadAsync('public/mesh/monster.glb');
+    this.monsterModel = monsterGltf.scene;
+    this.monsterAnimations = monsterGltf.animations;
+    console.log('Monster animations:', this.monsterAnimations.map(a => a.name));
 
     this.scene.traverse((object) => {
       if (object.name && (object.name.includes('Spawn') || object.name.startsWith('Player'))) {
         const spawnPointPosition = new THREE.Vector3();
         object.getWorldPosition(spawnPointPosition);
         this.spawnPoints[object.name] = spawnPointPosition;
+        object.visible = false;
+      }
+
+      if (object.name.includes('Monster')) {
+        const monsterSpawnPoint = new THREE.Vector3();
+        object.getWorldPosition(monsterSpawnPoint);
+
+        const monsterObject = SkeletonUtils.clone(this.monsterModel);
+        const monster = new Monster(monsterObject, this.scene, this.monsterAnimations);
+
+        monster.position.copy(monsterSpawnPoint);
+
+        this.monsters.push(monster);
+        this.scene.add(monsterObject);
         object.visible = false;
       }
     });
@@ -81,6 +105,9 @@ export class World implements Updatable {
   public update(timeStep: number): void {
     for (const character of this.characters) {
       character.update(timeStep);
+    }
+    for (const monster of this.monsters) {
+      monster.update(timeStep);
     }
   }
 }

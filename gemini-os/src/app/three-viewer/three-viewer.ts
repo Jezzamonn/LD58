@@ -1,13 +1,12 @@
-import { Component, ViewChild, ElementRef, AfterViewInit, Input, inject } from '@angular/core';
+import { Component, ViewChild, ElementRef, AfterViewInit, Input, inject, OnDestroy } from '@angular/core';
 import { Window } from '../window-manager';
 import { Game } from './game';
 import { ChatboxComponent } from './chatbox';
 import { ChatManager } from '../chat-manager';
-import { createRaycaster } from './three/raycaster';
 import { LoginScreenComponent } from '../login-screen/login-screen';
 import { PlayerAccount } from '../player-data';
 import { PlayerAccountService } from '../player-account.service';
-import { World } from './world';
+import { GameService } from '../game.service';
 
 import { CommonModule } from '@angular/common';
 
@@ -18,7 +17,7 @@ import { CommonModule } from '@angular/common';
   templateUrl: './three-viewer.html',
   styleUrls: ['./three-viewer.scss']
 })
-export class ThreeViewerComponent implements AfterViewInit {
+export class ThreeViewerComponent implements AfterViewInit, OnDestroy {
   @ViewChild('rendererContainer') rendererContainer!: ElementRef;
   @ViewChild(ChatboxComponent) chatboxComponent!: ChatboxComponent;
   @Input() window!: Window;
@@ -30,6 +29,8 @@ export class ThreeViewerComponent implements AfterViewInit {
 
   private chatManager = inject(ChatManager);
   private playerAccountService = inject(PlayerAccountService);
+  private gameService = inject(GameService);
+  private renderLoopHandle: number | undefined;
 
   constructor() {
     this.playerAccountService.playerAccounts$.subscribe(accounts => {
@@ -41,36 +42,40 @@ export class ThreeViewerComponent implements AfterViewInit {
     // Game is initialized after successful login
   }
 
+  ngOnDestroy(): void {
+    if (this.game) {
+      this.game.unsetContainer();
+    }
+    if (this.renderLoopHandle) {
+      cancelAnimationFrame(this.renderLoopHandle);
+    }
+  }
+
   onLoggedIn(player: PlayerAccount) {
     this.isLoggedIn = true;
     this.loggedInPlayer = player;
-    // Delay game initialization to ensure rendererContainer is available in the DOM
-    setTimeout(() => {
-      const world = new World(this.playerAccountService);
-      this.game = new Game(this.rendererContainer.nativeElement, this.loggedInPlayer!.objectId, this.playerAccountService);
+    setTimeout(async () => {
+      await this.gameService.initializeGame(player);
+      this.game = this.gameService.getGame();
+      this.game.setContainer(this.rendererContainer.nativeElement);
+      this.runRenderLoop();
     });
   }
 
+  private runRenderLoop() {
+    if (this.game) {
+      this.game.render();
+      this.renderLoopHandle = requestAnimationFrame(() => this.runRenderLoop());
+    }
+  }
+
   onCanvasClick(event: MouseEvent) {
-    if (!this.game || !this.game.playerCharacter) return;
-
-    const intersects = createRaycaster(this.game.camera.camera, this.game.scene, event, this.game.renderer);
-    console.log('Raycaster intersects:', intersects);
-
-    if (intersects.length > 0) {
-      const intersection = intersects[0];
-      console.log('Closest intersection:', intersection.object);
-
-      const character = intersection.object.userData['character'];
-      if (character && character !== this.game.playerCharacter) {
-        console.log('Clicked on character:', character.playerAccount.username);
-        this.chatboxComponent.startDialog(character.playerAccount);
-        return;
-      }
-
-      if (intersection.object.name.includes('Ground')) {
-        this.game.playerCharacter?.setTargetPosition(intersection.point);
-      }
+    if (!this.game) {
+      return;
+    }
+    const clickedPlayer = this.game.onCanvasClick(event);
+    if (clickedPlayer) {
+      this.chatboxComponent.startDialog(clickedPlayer);
     }
   }
 }

@@ -6,49 +6,35 @@ import { Character } from './character';
 import { Camera } from './camera';
 import { World } from './world';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
-
 import { PlayerAccountService } from '../player-account.service';
+import { PlayerAccount } from '../player-data';
 
 export class Game {
   public scene!: THREE.Scene;
   public camera!: Camera;
-  public renderer!: THREE.WebGLRenderer;
-  public labelRenderer!: CSS2DRenderer;
+  private renderer: THREE.WebGLRenderer | undefined;
+  private labelRenderer: CSS2DRenderer | undefined;
   private updatables: Updatable[] = [];
   private world!: World;
 
   private simulatedTimeMs!: number;
   private readonly TIME_STEP = 1 / 60;
+  private container: HTMLElement | undefined;
+  private resizeObserver: ResizeObserver | undefined;
 
-  constructor(private container: HTMLElement, private playerObjectId: string, private playerAccountService: PlayerAccountService) {
-    this.init();
-  }
+  constructor() {}
 
-  private async init(): Promise<void> {
-    const { width, height } = this.container.getBoundingClientRect();
-
+  public async initialize(playerAccountService: PlayerAccountService, playerObjectId: string): Promise<void> {
+    this.world = new World(playerAccountService);
     this.scene = new THREE.Scene();
     (window as any).scene = this.scene;
     this.scene.background = new THREE.Color(0x507339);
-
-    this.renderer =  new THREE.WebGLRenderer();
-    this.renderer.setSize(width, height);
-
-    this.container.appendChild(this.renderer.domElement);
-
-    this.labelRenderer = new CSS2DRenderer();
-    this.labelRenderer.setSize(width, height);
-    this.labelRenderer.domElement.style.position = 'absolute';
-    this.labelRenderer.domElement.style.top = '0px';
-    this.labelRenderer.domElement.style.pointerEvents = 'none';
-    this.container.appendChild(this.labelRenderer.domElement);
-
-    this.world = new World(this.playerAccountService);
-    await this.world.initialize(this.playerObjectId);
+    
+    await this.world.initialize(playerObjectId);
     this.scene.add(this.world.scene);
     this.updatables.push(this.world);
 
-    this.camera = Camera.create(width, height);
+    this.camera = Camera.create(1, 1); // dummy values
     this.updatables.push(this.camera);
 
     this.camera.target = () => {
@@ -62,27 +48,88 @@ export class Game {
     directionalLight.position.set(5, 10, 7.5);
     this.scene.add(directionalLight);
 
-    this.doAnimationLoop();
-
-    const resizeObserver = new ResizeObserver(entries => {
-      for (let entry of entries) {
-        const { width, height } = entry.contentRect;
-        this.renderer.setSize(width, height);
-        this.labelRenderer.setSize(width, height);
-        this.camera.camera.aspect = width / height;
-        this.camera.camera.updateProjectionMatrix();
-      }
-    });
-
-    resizeObserver.observe(this.container);
+    this.runUpdateLoop();
   }
 
+  public setContainer(container: HTMLElement) {
+    this.container = container;
+    const { width, height } = this.container.getBoundingClientRect();
+
+    this.renderer =  new THREE.WebGLRenderer();
+    this.renderer.setSize(width, height);
+    this.container.appendChild(this.renderer.domElement);
+
+    this.labelRenderer = new CSS2DRenderer();
+    this.labelRenderer.setSize(width, height);
+    this.labelRenderer.domElement.style.position = 'absolute';
+    this.labelRenderer.domElement.style.top = '0px';
+    this.labelRenderer.domElement.style.pointerEvents = 'none';
+    this.container.appendChild(this.labelRenderer.domElement);
+    
+    this.camera.camera.aspect = width / height;
+    this.camera.camera.updateProjectionMatrix();
+
+    this.resizeObserver = new ResizeObserver(entries => {
+      for (let entry of entries) {
+        const { width, height } = entry.contentRect;
+        if (this.renderer && this.labelRenderer) {
+            this.renderer.setSize(width, height);
+            this.labelRenderer.setSize(width, height);
+            this.camera.camera.aspect = width / height;
+            this.camera.camera.updateProjectionMatrix();
+        }
+      }
+    });
+    this.resizeObserver.observe(this.container);
+  }
+
+  public unsetContainer() {
+    if (this.renderer) {
+        this.renderer.domElement.remove();
+        this.renderer = undefined;
+    }
+    if (this.labelRenderer) {
+        this.labelRenderer.domElement.remove();
+        this.labelRenderer = undefined;
+    }
+    if (this.resizeObserver && this.container) {
+        this.resizeObserver.unobserve(this.container);
+    }
+    this.container = undefined;
+  }
 
   public get playerCharacter(): Character | undefined {
     return this.world.playerCharacter;
   }
 
-  private doAnimationLoop = () => {
+  public onCanvasClick(event: MouseEvent): PlayerAccount | undefined {
+    if (!this.playerCharacter || !this.renderer) {
+      return;
+    }
+
+    const intersects = createRaycaster(
+      this.camera.camera,
+      this.scene,
+      event,
+      this.renderer
+    );
+
+    if (intersects.length > 0) {
+      const intersection = intersects[0];
+
+      const character = intersection.object.userData['character'] as Character;
+      if (character && character !== this.playerCharacter) {
+        return character.playerAccount;
+      }
+
+      if (intersection.object.name.includes('Ground')) {
+        this.playerCharacter?.setTargetPosition(intersection.point);
+      }
+    }
+    return;
+  }
+
+  private runUpdateLoop = () => {
     if (this.simulatedTimeMs == undefined) {
         this.simulatedTimeMs = Date.now();
     }
@@ -100,11 +147,14 @@ export class Game {
             break;
         }
     }
+    requestAnimationFrame(this.runUpdateLoop);
+  }
 
-    this.renderer.render(this.scene, this.camera.camera);
-    this.labelRenderer.render(this.scene, this.camera.camera);
-
-    requestAnimationFrame(this.doAnimationLoop);
+  public render() {
+    if (this.renderer && this.labelRenderer) {
+        this.renderer.render(this.scene, this.camera.camera);
+        this.labelRenderer.render(this.scene, this.camera.camera);
+    }
   }
 
   private update = (timeStep: number) => {

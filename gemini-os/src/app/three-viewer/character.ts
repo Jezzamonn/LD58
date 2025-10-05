@@ -13,6 +13,7 @@ export class Character implements Updatable {
   private mixer: THREE.AnimationMixer;
   private idleAction: THREE.AnimationAction;
   private walkAction: THREE.AnimationAction;
+  private actionAction: THREE.AnimationAction;
   private currentAction: THREE.AnimationAction;
   public usernameLabel!: CSS2DObject;
 
@@ -67,8 +68,19 @@ export class Character implements Updatable {
     });
 
     this.mixer = new THREE.AnimationMixer(this.model);
-    this.idleAction = this.mixer.clipAction(this.animations[0]);
-    this.walkAction = this.mixer.clipAction(this.animations[1]);
+
+    const idleClip = THREE.AnimationClip.findByName(this.animations, 'Idle');
+    if (!idleClip) throw new Error("Animation 'Idle' not found!");
+    this.idleAction = this.mixer.clipAction(idleClip);
+
+    const walkClip = THREE.AnimationClip.findByName(this.animations, 'Walk');
+    if (!walkClip) throw new Error("Animation 'Walk' not found!");
+    this.walkAction = this.mixer.clipAction(walkClip);
+
+    const actionClip = THREE.AnimationClip.findByName(this.animations, 'Action');
+    if (!actionClip) throw new Error("Animation 'Action' not found!");
+    this.actionAction = this.mixer.clipAction(actionClip);
+
     this.currentAction = this.idleAction;
     this.currentAction.play();
   }
