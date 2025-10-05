@@ -25,6 +25,8 @@ export class Monster implements Updatable {
   private healthBar!: CSS2DObject;
   private healthBarProgress!: HTMLDivElement;
   public isDead = false;
+  public isDying = false;
+  public isTargeted = false;
 
   public attackTarget: Character | null = null;
   private attackCooldown = 2;
@@ -92,6 +94,8 @@ export class Monster implements Updatable {
     if (this.health <= 0) {
       this.health = 0;
       this.state = 'dead';
+      this.isDying = true;
+      this.isTargeted = false;
       this.switchToAction(this.dieAction, false);
       this.healthBar.visible = false;
       console.log('Monster is dead');
@@ -138,7 +142,7 @@ export class Monster implements Updatable {
       }
     } else if (this.state === 'attacking') {
       if (this.attackTarget) {
-        if (this.attackTarget.isDead) {
+        if (this.attackTarget.isDead || this.attackTarget.isDying) {
           this.attackTarget = null;
           this.state = 'idle';
           return;
@@ -185,7 +189,7 @@ export class Monster implements Updatable {
     if (groundIntersection) {
       this.targetPosition = groundIntersection.point;
     } else {
-      this.targetPosition = new THREE.Vector3(x, this.spawnPoint.y, z);
+      // Do nothing, try again later.
     }
   }
 

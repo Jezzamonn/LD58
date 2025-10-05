@@ -22,6 +22,9 @@ export class World implements Updatable {
   private monsterModel!: THREE.Group;
   private monsterAnimations!: THREE.AnimationClip[];
   private spawnPoints: { [key: string]: THREE.Vector3 } = {};
+  private monsterSpawnPoints: THREE.Vector3[] = [];
+  private lastMonsterSpawnTime = 0;
+  private monsterSpawnCooldown = 5; // 5 seconds
 
   constructor(
     private playerAccountService: PlayerAccountService,
@@ -54,14 +57,7 @@ export class World implements Updatable {
       if (object.name.includes('Monster')) {
         const monsterSpawnPoint = new THREE.Vector3();
         object.getWorldPosition(monsterSpawnPoint);
-
-        const monsterObject = SkeletonUtils.clone(this.monsterModel);
-        const monster = new Monster(monsterObject, this.scene, this.monsterAnimations);
-
-        monster.position.copy(monsterSpawnPoint);
-
-        this.monsters.push(monster);
-        this.scene.add(monsterObject);
+        this.monsterSpawnPoints.push(monsterSpawnPoint);
         object.visible = false;
       }
     });
@@ -134,7 +130,62 @@ export class World implements Updatable {
   }
 
   public update(timeStep: number): void {
+    const currentTime = Date.now() / 1000; // Convert to seconds
+
+    if (currentTime - this.lastMonsterSpawnTime > this.monsterSpawnCooldown) {
+      if (this.monsters.length < 6) {
+        const availableSpawnPoints = this.monsterSpawnPoints.filter(point => {
+          // Check if any monster is already very close to this spawn point
+          return !this.monsters.some(monster => monster.position.distanceTo(point) < 5);
+        });
+
+        if (availableSpawnPoints.length > 0) {
+          const randomIndex = Math.floor(Math.random() * availableSpawnPoints.length);
+          const spawnPoint = availableSpawnPoints[randomIndex];
+
+          const monsterObject = SkeletonUtils.clone(this.monsterModel);
+          const monster = new Monster(monsterObject, this.scene, this.monsterAnimations);
+          monster.position.copy(spawnPoint);
+
+          this.monsters.push(monster);
+          this.scene.add(monsterObject);
+          console.log('Spawned a new monster!');
+        }
+      }
+      this.lastMonsterSpawnTime = currentTime;
+    }
+
     for (const character of this.characters) {
+      if (character === this.playerCharacter) {
+        character.update(timeStep);
+        continue;
+      }
+
+      if (character.playerAccount.objectId === 'PlayerNoob' || character.playerAccount.objectId === 'PlayerPro') {
+        if (!character.attackTarget || character.attackTarget.isDead) {
+          const currentTime = Date.now();
+          if (currentTime - character.lastMonsterSearchTime > character.monsterSearchCooldown * 1000) {
+            let closestMonster: Monster | null = null;
+            let minDistance = Infinity;
+
+            for (const monster of this.monsters) {
+              if (!monster.isDead && !monster.isTargeted) {
+                const distance = character.position.distanceTo(monster.position);
+                if (distance < minDistance) {
+                  minDistance = distance;
+                  closestMonster = monster;
+                }
+              }
+            }
+
+            if (closestMonster) {
+              character.setAttackTarget(closestMonster);
+            }
+            character.lastMonsterSearchTime = currentTime;
+            character.monsterSearchCooldown = Math.random() * 10 + 5; // Random cooldown between 5 and 15 seconds
+          }
+        }
+      }
       character.update(timeStep);
     }
     for (const monster of this.monsters) {

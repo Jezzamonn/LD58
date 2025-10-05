@@ -26,6 +26,9 @@ export class Character implements Updatable {
   private attackCooldown = 1;
   private lastAttackTime = 0;
   public isDead = false;
+  public isDying = false;
+  public lastMonsterSearchTime = 0;
+  public monsterSearchCooldown = 0;
 
   constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], public playerAccount: PlayerAccount) {
     this.model.traverse((node) => {
@@ -132,6 +135,15 @@ export class Character implements Updatable {
     console.log('Character attacking monster', monster);
     this.attackTarget = monster;
     this.targetPosition = monster.position;
+    monster.setAttackTarget(this);
+    monster.isTargeted = true;
+  }
+
+  public healToFull() {
+    this.health = this.maxHealth;
+    this.healthBarProgress.style.width = `${(this.health / this.maxHealth) * 100}%`;
+    this.healthBar.visible = false;
+    console.log(`Character ${this.playerAccount.username} healed to full health.`);
   }
 
   public takeDamage(amount: number) {
@@ -140,6 +152,7 @@ export class Character implements Updatable {
     if (this.health <= 0) {
       this.health = 0;
       this.isDead = true;
+      this.isDying = true;
       this.switchToAction(this.dieAction, false);
       this.healthBar.visible = false;
       console.log('Character is dead');
@@ -163,7 +176,8 @@ export class Character implements Updatable {
     }
 
     if (this.attackTarget) {
-      if (this.attackTarget.isDead) {
+      if (this.attackTarget.isDead || this.attackTarget.isDying) {
+        this.healToFull();
         this.attackTarget = null;
         this.targetPosition = null;
       } else {
