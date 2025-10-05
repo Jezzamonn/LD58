@@ -8,6 +8,8 @@ import { PlayerAccount } from '../player-data';
 import { firstValueFrom, take } from 'rxjs';
 
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { PlayerCharacterController } from './player-character-controller';
+import { NpcCharacterController } from './npc-character-controller';
 
 export class World implements Updatable {
   public scene!: THREE.Object3D;
@@ -77,7 +79,9 @@ export class World implements Updatable {
         // Only create NPCs here
         if (this.spawnPoints[account.objectId]) {
             const characterObject = SkeletonUtils.clone(this.characterModel);
-            const character = new Character(characterObject, this.scene, this.animations, account, this.playerAccountService);
+            const controller = new NpcCharacterController(new Character(characterObject, this.scene, this.animations, account, this.playerAccountService, null as any), this, this.playerAccountService);
+            const character = new Character(characterObject, this.scene, this.animations, account, this.playerAccountService, controller);
+            (controller as any).character = character; // Set the character reference in the controller
 
             const spawnPoint = this.spawnPoints[account.objectId];
             character.position.copy(spawnPoint);
@@ -98,7 +102,9 @@ export class World implements Updatable {
     }
 
     const characterObject = SkeletonUtils.clone(this.characterModel);
-    const character = new Character(characterObject, this.scene, this.animations, player, this.playerAccountService);
+    const controller = new PlayerCharacterController(new Character(characterObject, this.scene, this.animations, player, this.playerAccountService, null as any), this, this.playerAccountService);
+    const character = new Character(characterObject, this.scene, this.animations, player, this.playerAccountService, controller);
+    (controller as any).character = character; // Set the character reference in the controller
 
     const spawnPoint = this.spawnPoints['Spawn'];
     if (spawnPoint) {
@@ -157,36 +163,6 @@ export class World implements Updatable {
     }
 
     for (const character of this.characters) {
-      if (character === this.playerCharacter) {
-        character.update(timeStep);
-        continue;
-      }
-
-      if (character.playerAccount.objectId === 'PlayerNoob' || character.playerAccount.objectId === 'PlayerPro') {
-        if (!character.attackTarget || character.attackTarget.isDead) {
-          const currentTime = Date.now();
-          if (currentTime - character.lastMonsterSearchTime > character.monsterSearchCooldown * 1000) {
-            let closestMonster: Monster | null = null;
-            let minDistance = Infinity;
-
-            for (const monster of this.monsters) {
-              if (!monster.isDead && !monster.isTargeted) {
-                const distance = character.position.distanceTo(monster.position);
-                if (distance < minDistance) {
-                  minDistance = distance;
-                  closestMonster = monster;
-                }
-              }
-            }
-
-            if (closestMonster) {
-              character.setAttackTarget(closestMonster);
-            }
-            character.lastMonsterSearchTime = currentTime;
-            character.monsterSearchCooldown = Math.random() * 10 + 5; // Random cooldown between 5 and 15 seconds
-          }
-        }
-      }
       character.update(timeStep);
     }
     for (const monster of this.monsters) {

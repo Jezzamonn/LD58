@@ -8,6 +8,8 @@ import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { PlayerAccountService } from '../player-account.service';
 import { PlayerAccount } from '../player-data';
 import { Monster } from './monster';
+import { PlayerCharacterController } from './player-character-controller';
+import { NpcCharacterController } from './npc-character-controller';
 
 export class Game {
   public scene!: THREE.Scene;
@@ -17,6 +19,7 @@ export class Game {
   private updatables: Updatable[] = [];
   private world!: World;
   public showMessage: ((message: string) => void) | undefined;
+  private playerCharacterController: PlayerCharacterController | undefined;
 
   private simulatedTimeMs!: number;
   private readonly TIME_STEP = 1 / 60;
@@ -54,10 +57,18 @@ export class Game {
 
   public login(player: PlayerAccount) {
     this.world.setPlayer(player);
+    if (this.world.playerCharacter) {
+      this.playerCharacterController = new PlayerCharacterController(this.world.playerCharacter, this.world, this.playerAccountService);
+      if (this.renderer && this.camera && this.scene) {
+        this.playerCharacterController.setRenderDependencies(this.camera.camera, this.scene, this.renderer);
+      }
+      this.playerCharacterController.showMessage = this.showMessage;
+    }
   }
 
   public logout() {
     this.world.removePlayer();
+    this.playerCharacterController = undefined;
   }
 
   public setContainer(container: HTMLElement) {
@@ -91,6 +102,10 @@ export class Game {
       }
     });
     this.resizeObserver.observe(this.container);
+
+    if (this.playerCharacterController && this.renderer && this.camera && this.scene) {
+      this.playerCharacterController.setRenderDependencies(this.camera.camera, this.scene, this.renderer);
+    }
   }
 
   public unsetContainer() {
@@ -113,70 +128,10 @@ export class Game {
   }
 
   public onCanvasClick(event: MouseEvent): PlayerAccount | undefined {
-    if (!this.playerCharacter || !this.renderer) {
-      return;
+    if (this.playerCharacterController) {
+      return this.playerCharacterController.onCanvasClick(event);
     }
-
-    const intersects = createRaycaster(
-      this.camera.camera,
-      this.scene,
-      event,
-      this.renderer
-    );
-
-          if (intersects.length > 0) {
-            const intersection = intersects[0];
-    
-            if (intersection.object.name.includes('Door')) {
-              if (this.playerCharacter) {
-                const playerAccount = this.playerCharacter.playerAccount;
-            if (playerAccount.inventory.keys > 0) {
-              const newInventory = { ...playerAccount.inventory, keys: playerAccount.inventory.keys - 1 };
-              this.scene.remove(intersection.object);
-              this.world.doorsOpened++;
-              this.playerAccountService.updatePlayerAccounts(accounts => {
-                const account = accounts.find(a => a.objectId === playerAccount.objectId);
-                if (account) {
-                  account.inventory = newInventory;
-                }
-              });
-              if (this.showMessage) {
-                this.showMessage(`Door opened! Keys left: ${playerAccount.inventory.keys}, Doors opened: ${this.world.doorsOpened}`);
-              }
-            } else {
-              if (this.showMessage) {
-                this.showMessage('You need a key to open this door!');
-              }
-            }
-          }
-          return;
-        }
-
-        const character = intersection.object.userData['character'] as Character;      if (character && character !== this.playerCharacter) {
-        return character.playerAccount;
-      }
-
-      const monster = intersection.object.userData['monster'] as Monster;
-      if (monster) {
-        this.playerCharacter?.setAttackTarget(monster);
-        monster.setAttackTarget(this.playerCharacter);
-        return;
-      }
-
-      if (intersection.object.name.includes('Ground')) {
-        if (this.playerCharacter) {
-          const groundNumber = parseInt(intersection.object.name.replace('Ground', ''), 10);
-          if (groundNumber === this.world.doorsOpened) {
-            this.playerCharacter?.setTargetPosition(intersection.point);
-          } else {
-            if (this.showMessage) {
-              this.showMessage(`You need to open ${groundNumber} doors to access this area.`);
-            }
-          }
-        }
-      }
-    }
-    return;
+    return undefined;
   }
 
   private runUpdateLoop = () => {
@@ -210,16 +165,6 @@ export class Game {
   private update = (timeStep: number) => {
     for (const updatable of this.updatables) {
       updatable.update(timeStep);
-    }
-
-    if (this.world.playerCharacter && !this.world.playerCharacter.attackTarget) {
-      for (const monster of this.world.monsters) {
-        const distance = this.world.playerCharacter.position.distanceTo(monster.position);
-        if (distance <= 20 && !monster.isDead) {
-          this.world.playerCharacter.setAttackTarget(monster);
-          break;
-        }
-      }
     }
 
     for (let i = this.world.monsters.length - 1; i >= 0; i--) {

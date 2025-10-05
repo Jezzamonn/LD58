@@ -4,12 +4,13 @@ import { PlayerAccount } from '../player-data';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { Monster } from './monster';
 import { PlayerAccountService } from '../player-account.service';
+import { CharacterController } from './character-controller';
 
 
 export class Character implements Updatable {
-  private targetPosition: THREE.Vector3 | null = null;
+  public targetPosition: THREE.Vector3 | null = null;
   public attackTarget: Monster | null = null;
-  private speed = 15;
+  public speed = 15;
   private raycaster = new THREE.Raycaster();
 
   private mixer: THREE.AnimationMixer;
@@ -24,14 +25,14 @@ export class Character implements Updatable {
 
   public health = 100;
   public maxHealth = 100;
-  private attackCooldown = 1;
-  private lastAttackTime = 0;
+  public attackCooldown = 1;
+  public lastAttackTime = 0;
   public isDead = false;
   public isDying = false;
   public lastMonsterSearchTime = 0;
   public monsterSearchCooldown = 0;
 
-  constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], public playerAccount: PlayerAccount, private playerAccountService: PlayerAccountService) {
+  constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], public playerAccount: PlayerAccount, private playerAccountService: PlayerAccountService, private controller: CharacterController) {
     this.model.traverse((node) => {
       node.userData['character'] = this;
     });
@@ -153,14 +154,30 @@ export class Character implements Updatable {
       this.health = 0;
       this.isDead = true;
       this.isDying = true;
-      this.switchToAction(this.dieAction, false);
+      this.switchToAction('die', false);
       this.healthBar.visible = false;
       console.log('Character is dead');
     } else {
     }
   }
 
-  private switchToAction(action: THREE.AnimationAction, loop: boolean = true) {
+  public switchToAction(actionName: 'idle' | 'walk' | 'action' | 'die', loop: boolean = true) {
+    let action: THREE.AnimationAction;
+    switch (actionName) {
+      case 'idle':
+        action = this.idleAction;
+        break;
+      case 'walk':
+        action = this.walkAction;
+        break;
+      case 'action':
+        action = this.actionAction;
+        break;
+      case 'die':
+        action = this.dieAction;
+        break;
+    }
+
     if (this.currentAction === action) return;
 
     this.currentAction.fadeOut(0.2);
@@ -174,68 +191,7 @@ export class Character implements Updatable {
       return;
     }
 
-    if (this.attackTarget) {
-      const distanceToTarget = this.position.distanceTo(this.attackTarget.position);
-      if (distanceToTarget > 20) {
-        this.attackTarget = null;
-        this.targetPosition = null;
-        return;
-      }
-
-      if (this.attackTarget.isDead || this.attackTarget.isDying) {
-        this.healToFull();
-        if (this.attackTarget.isDead) {
-          this.playerAccountService.updatePlayerAccounts((accounts: PlayerAccount[]) => {
-            const account = accounts.find((a: PlayerAccount) => a.objectId === this.playerAccount.objectId);
-            if (account) {
-              account.inventory = { ...account.inventory, gold: account.inventory.gold + 5 };
-            }
-          });
-        }
-        this.attackTarget = null;
-        this.targetPosition = null;
-      } else {
-        const distance = this.position.distanceTo(this.attackTarget.position);
-        if (distance > 5) {
-          this.switchToAction(this.walkAction);
-          const direction = new THREE.Vector3().subVectors(this.attackTarget.position, this.model.position);
-          direction.normalize();
-          this.model.position.add(direction.multiplyScalar(this.speed * timeStep));
-          this.model.lookAt(this.attackTarget.position);
-        } else {
-          this.switchToAction(this.actionAction);
-          this.model.lookAt(this.attackTarget.position);
-          if (Date.now() - this.lastAttackTime > this.attackCooldown * 1000) {
-            const damage = this.playerAccount.level * 10;
-            this.attackTarget.takeDamage(damage);
-            this.lastAttackTime = Date.now();
-
-            if (this.attackTarget.isDying) {
-              this.playerAccount.inventory.gold += 5;
-              console.log('gave 5 gold, updated inventory: ', this.playerAccount.inventory);
-              this.playerAccountService.updatePlayerAccounts((accounts: PlayerAccount[]) => {
-                const account = accounts.find((a: PlayerAccount) => a.objectId === this.playerAccount.objectId);
-                if (account) {
-                  account.inventory.gold = this.playerAccount.inventory.gold;
-                }
-              });
-          }
-          }
-        }
-      }
-    } else if (this.targetPosition) {
-      this.switchToAction(this.walkAction);
-      const direction = new THREE.Vector3().subVectors(this.targetPosition, this.model.position);
-      if (direction.length() > 1.5 * this.speed * timeStep) {
-        direction.normalize();
-        this.model.position.add(direction.multiplyScalar(this.speed * timeStep));
-        this.model.lookAt(this.targetPosition);
-      } else {
-        this.targetPosition = null;
-      }
-    } else {
-      this.switchToAction(this.idleAction);
-    }
+    this.controller.update(timeStep);
 
     this.raycaster.set(new THREE.Vector3(this.model.position.x, 10, this.model.position.z), new THREE.Vector3(0, -1, 0));
     const intersects = this.raycaster.intersectObjects(this.scene.children, true);
