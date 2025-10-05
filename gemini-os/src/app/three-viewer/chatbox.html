@@ -1,0 +1,17 @@
+<div class="chatbox-container" [class.open]="isOpen">
+  <div class="messages">
+    <div *ngFor="let message of messages" class="message">
+      <span [style.color]="message.color">{{ message.username }}:</span>
+      <span>{{ message.message }}</span>
+      <button (click)="copyMessage(message)" class="copy-button">
+        <img src="public/icons/copy.svg" alt="Copy message" title="Copy message">
+      </button>
+      <span class="copied-feedback" *ngIf="copiedMessage === message">Copied!</span>
+    </div>
+  </div>
+  <div class="response-options" *ngIf="showResponseOptions">
+    <button *ngFor="let response of responseOptions" (click)="selectResponse(response)" class="response-button">
+      {{ response }}
+    </button>
+  </div>
+</div>

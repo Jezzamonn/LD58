@@ -1,0 +1,84 @@
+:host {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  width: 300px;
+  max-height: 200px;
+  z-index: 1000;
+}
+
+.chatbox-container {
+  background-color: rgba(0, 0, 0, 0.7);
+  border-radius: 5px;
+  color: white;
+  display: none;
+  flex-direction: column;
+  padding: 10px;
+
+  &.open {
+    display: flex;
+  }
+}
+
+.messages {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.message {
+  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+
+  span:first-child {
+    font-weight: bold;
+    margin-right: 5px;
+  }
+
+  .copy-button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    margin-left: 5px;
+    padding: 2px;
+
+    img {
+      width: 14px;
+      height: 14px;
+      filter: grayscale(1) brightness(1.5);
+    }
+
+    &:hover {
+      img {
+        filter: none;
+      }
+    }
+  }
+
+  .copied-feedback {
+    margin-left: 5px;
+    font-style: italic;
+  }
+}
+
+.response-options {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+  justify-content: flex-end;
+}
+
+.response-button {
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: #45a049;
+  }
+}

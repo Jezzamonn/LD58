@@ -13,7 +13,11 @@ export class Character implements Updatable {
   private walkAction: THREE.AnimationAction;
   private currentAction: THREE.AnimationAction;
 
-  constructor(private model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[]) {
+  constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[]) {
+    this.model.traverse((node) => {
+      node.userData['character'] = this;
+    });
+
     this.mixer = new THREE.AnimationMixer(this.model);
     this.idleAction = this.mixer.clipAction(this.animations.find(a => a.name === 'Idle')!);
     this.walkAction = this.mixer.clipAction(this.animations.find(a => a.name === 'Walk')!);

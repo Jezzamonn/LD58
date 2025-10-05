@@ -7,11 +7,11 @@ import { Camera } from './camera';
 import { World } from './world';
 
 export class Game {
-  private scene!: THREE.Scene;
-  private camera!: Camera;
-  private renderer!: THREE.WebGLRenderer;
+  public scene!: THREE.Scene;
+  public camera!: Camera;
+  public renderer!: THREE.WebGLRenderer;
   private updatables: Updatable[] = [];
-  private world!: World;
+  public world!: World;
 
   private simulatedTimeMs!: number;
   private readonly TIME_STEP = 1 / 60;
@@ -26,7 +26,7 @@ export class Game {
     this.scene = new THREE.Scene();
     (window as any).scene = this.scene;
     console.log(this.scene);
-    this.scene.background = new THREE.Color(0x87ceeb);
+    this.scene.background = new THREE.Color(0x507339);
 
     this.renderer =  new THREE.WebGLRenderer();
     this.renderer.setSize(width, height);
@@ -51,7 +51,6 @@ export class Game {
     directionalLight.position.set(5, 10, 7.5);
     this.scene.add(directionalLight);
 
-    this.renderer.domElement.addEventListener('click', this.onCanvasClick);
     this.doAnimationLoop();
 
     const resizeObserver = new ResizeObserver(entries => {
@@ -66,15 +65,6 @@ export class Game {
     resizeObserver.observe(this.container);
   }
 
-  private onCanvasClick = (event: MouseEvent) => {
-    const intersects = createRaycaster(this.camera.camera, this.scene, event, this.renderer);
-    if (intersects.length > 0) {
-      const intersection = intersects[0];
-      if (intersection.object.name.includes('Ground')) {
-        this.world.playerCharacter?.setTargetPosition(intersection.point);
-      }
-    }
-  }
 
   private doAnimationLoop = () => {
     if (this.simulatedTimeMs == undefined) {

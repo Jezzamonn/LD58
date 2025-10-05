@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { PROGRAMS } from './programs';
+import { PROGRAMS, Program } from './programs';
 import { ProgramStateManager } from './program-state';
 
 export interface Window {
@@ -38,20 +38,24 @@ export class WindowManager {
     } else {
       const program = PROGRAMS.find(p => p.programId === programId);
       if (program) {
-        this.openWindow(program.programId, program.name);
+        this.openWindow(program);
       }
     }
   }
 
-  openWindow(programId: string, title: string) {
-    const width = window.innerWidth * 0.9;
-    const height = window.innerHeight * 0.9;
+  openWindow(program: Program) {
+    const maxWidth = window.innerWidth * 0.9;
+    const maxHeight = window.innerHeight * 0.9;
+
+    const width = Math.min(program?.defaultWidth || maxWidth, maxWidth);
+    const height = Math.min(program?.defaultHeight || maxHeight, maxHeight);
+
     let top = window.innerHeight / 2 - height / 2;
     let left = window.innerWidth / 2 - width / 2;
     const newWindow: Window = {
       id: Date.now(),
-      programId,
-      title,
+      programId: program.programId,
+      title: program.name,
       zIndex: this.zIndexCounter++,
       top,
       left,
