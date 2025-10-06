@@ -15,7 +15,7 @@ export class World implements Updatable {
   public scene!: THREE.Object3D;
   public characters: Character[] = [];
   public monsters: Monster[] = [];
-  public doorsOpened: number = 0;
+  public doorsOpened: number = 3; // for debugging. 0;
 
   public playerCharacter: Character | undefined;
   private playerObjectId: string | undefined;

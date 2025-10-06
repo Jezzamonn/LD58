@@ -75,6 +75,7 @@ export class Character implements Updatable {
 
   constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], public playerAccount: PlayerAccount, private playerAccountService: PlayerAccountService, private controller: CharacterController) {
     this._spawnPoint = this.model.position.clone();
+    console.log("init player", playerAccount, this._spawnPoint)
     this.model.traverse((node) => {
       node.userData['character'] = this;
     });
