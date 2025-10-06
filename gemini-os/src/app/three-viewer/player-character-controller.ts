@@ -66,7 +66,18 @@ export class PlayerCharacterController implements CharacterController {
       }
 
       if (intersection.object.name.includes('Ground')) {
-        this.character.moveToPosition(intersection.point);
+        const groundName = intersection.object.name;
+        const requiredDoors = parseInt(groundName.replace('Ground', ''), 10);
+
+        if (this.world.doorsOpened >= requiredDoors) {
+          this.character.moveToPosition(intersection.point);
+        } else {
+          if (this.showMessage) {
+            const needed = requiredDoors - this.world.doorsOpened;
+            const doorStr = needed === 1 ? 'door' : 'doors';
+            this.showMessage(`You must open ${needed} more ${doorStr} to access this area.`);
+          }
+        }
         return;
       }
     }
