@@ -117,7 +117,7 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
     color: '#00FF00',
     hairColor: '#DAA520',
     inventory: {
-      keys: 0,
+      keys: 1,
       gold: 10000,
       healthPotions: 50,
     },

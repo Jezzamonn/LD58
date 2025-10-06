@@ -107,9 +107,10 @@ export class Character implements Updatable {
     labelDiv.textContent = `${this.playerAccount.username} (Lvl ${this.playerAccount.level})`;
     labelDiv.style.color = this.playerAccount.color;
 
+    const labelHeight = 10;
     this.usernameLabel = new CSS2DObject(labelDiv);
     const extraOffset = 1500 / window.innerHeight;
-    this.usernameLabel.position.set(0, 6.5 + extraOffset, 0);
+    this.usernameLabel.position.set(0, labelHeight + extraOffset, 0);
     this.model.add(this.usernameLabel);
 
     const healthBarDiv = document.createElement('div');
@@ -118,7 +119,7 @@ export class Character implements Updatable {
     this.healthBarProgress.className = 'health-bar-progress';
     healthBarDiv.appendChild(this.healthBarProgress);
     this.healthBar = new CSS2DObject(healthBarDiv);
-    this.healthBar.position.set(0, 6.5, 0);
+    this.healthBar.position.set(0, labelHeight, 0);
     this.model.add(this.healthBar);
 
     this.model.traverse((node) => {

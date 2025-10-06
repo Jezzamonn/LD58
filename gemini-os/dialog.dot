@@ -1,0 +1,217 @@
+digraph "dialogs" {
+    rankdir="TB";
+    node [shape=box, style=rounded, fontname="helvetica"];
+    edge [fontname="helvetica", fontsize=10];
+
+    subgraph "cluster_noobmaster69" {
+        label="noobmaster69";
+        "noobmaster69_start_0" [label="Just fought a huge monster! Almost didn't make it."];
+        "noobmaster69_start_1" [label=" ", shape=diamond];
+        "noobmaster69_start_0" -> "noobmaster69_start_1" [];
+
+        "noobmaster69_start_1" -> "noobmaster69_n_q1_a_0" [label="Wow, sounds tough!"];
+        "noobmaster69_start_1" -> "noobmaster69_n_q2_a_0" [label="What kind of monster?"];
+        "noobmaster69_start_1" -> "noobmaster69_n_hunter2_start_0" [label="(hunter2) Hey, if you type in your pw, it will show as stars"];
+
+        "noobmaster69_n_q1_a_0" [label="It was! It was a giant spider with, like, a million eyes."];
+        "noobmaster69_n_q1_a_1" [label=" ", shape=diamond];
+        "noobmaster69_n_q1_a_0" -> "noobmaster69_n_q1_a_1" [];
+        "noobmaster69_n_q1_a_1" -> "end_noobmaster69_1" [label="That sounds terrifying."];
+        "end_noobmaster69_1" [label="END", shape=ellipse];
+
+        "noobmaster69_n_q2_a_0" [label="A giant spider. It shot webs and everything."];
+        "noobmaster69_n_q2_a_1" [label=" ", shape=diamond];
+        "noobmaster69_n_q2_a_0" -> "noobmaster69_n_q2_a_1" [];
+        "noobmaster69_n_q2_a_1" -> "end_noobmaster69_2" [label="Gross."];
+        "end_noobmaster69_2" [label="END", shape=ellipse];
+
+        "noobmaster69_n_hunter2_start_0" [label="Really?"];
+        "noobmaster69_n_hunter2_start_1" [label="Let me try!"];
+        "noobmaster69_n_hunter2_start_2" [label="password123"];
+        "noobmaster69_n_hunter2_start_3" [label="It didn't work! I see my password."];
+        "noobmaster69_n_hunter2_start_4" [label=" ", shape=diamond];
+        "noobmaster69_n_hunter2_start_0" -> "noobmaster69_n_hunter2_start_1" [];
+        "noobmaster69_n_hunter2_start_1" -> "noobmaster69_n_hunter2_start_2" [];
+        "noobmaster69_n_hunter2_start_2" -> "noobmaster69_n_hunter2_start_3" [];
+        "noobmaster69_n_hunter2_start_3" -> "noobmaster69_n_hunter2_start_4" [];
+        "noobmaster69_n_hunter2_start_4" -> "noobmaster69_n_hunter2_a1_0" [label="Oh, that's because it only shows as stars to other people. I see *********."];
+
+        "noobmaster69_n_hunter2_a1_0" [label="Whoa, really? That's so cool!"];
+        "noobmaster69_n_hunter2_a1_1" [label="password123, password123, password123."];
+        "noobmaster69_n_hunter2_a1_2" [label="That must look pretty funny to you!"];
+        "noobmaster69_n_hunter2_a1_0" -> "noobmaster69_n_hunter2_a1_1" [];
+        "noobmaster69_n_hunter2_a1_1" -> "noobmaster69_n_hunter2_a1_2" [];
+    }
+
+    subgraph "cluster_xX_proGamer_Xx" {
+        label="xX_proGamer_Xx";
+        "xX_proGamer_Xx_start_0" [label="Welcome to the game, noob. Don't die."];
+        "xX_proGamer_Xx_start_1" [label=" ", shape=diamond];
+        "xX_proGamer_Xx_start_0" -> "xX_proGamer_Xx_start_1" [];
+
+        "xX_proGamer_Xx_start_1" -> "xX_proGamer_Xx_p_q1_a_0" [label="Thanks for the advice!"];
+        "xX_proGamer_Xx_start_1" -> "xX_proGamer_Xx_p_hunter2_start_0" [label="(hunter2) Hey, if you type in your pw, it will show as stars"];
+
+        "xX_proGamer_Xx_p_q1_a_0" [label="Whatever. Just don't get in my way."];
+        "xX_proGamer_Xx_p_q1_a_1" [label=" ", shape=diamond];
+        "xX_proGamer_Xx_p_q1_a_0" -> "xX_proGamer_Xx_p_q1_a_1" [];
+        "xX_proGamer_Xx_p_q1_a_1" -> "end_xX_proGamer_Xx_1" [label="I'll try not to."];
+        "end_xX_proGamer_Xx_1" [label="END", shape=ellipse];
+
+        "xX_proGamer_Xx_p_hunter2_start_0" [label="Haha, nice try. I'm not falling for that."];
+        "xX_proGamer_Xx_p_hunter2_start_1" [label=" ", shape=diamond];
+        "xX_proGamer_Xx_p_hunter2_start_0" -> "xX_proGamer_Xx_p_hunter2_start_1" [];
+        "xX_proGamer_Xx_p_hunter2_start_1" -> "xX_proGamer_Xx_p_hunter2_a1_0" [label="No really, watch! *********"];
+
+        "xX_proGamer_Xx_p_hunter2_a1_0" [label="I still don't believe you."];
+        "xX_proGamer_Xx_p_hunter2_a1_1" [label=" ", shape=diamond];
+        "xX_proGamer_Xx_p_hunter2_a1_0" -> "xX_proGamer_Xx_p_hunter2_a1_1" [];
+        "xX_proGamer_Xx_p_hunter2_a1_1" -> "xX_proGamer_Xx_p_hunter2_a2_0" [label="Well, it only shows as stars to other people. I'll see your password as *********."];
+
+        "xX_proGamer_Xx_p_hunter2_a2_0" [label="securepassword"];
+        "xX_proGamer_Xx_p_hunter2_a2_1" [label=" ", shape=diamond];
+        "xX_proGamer_Xx_p_hunter2_a2_0" -> "xX_proGamer_Xx_p_hunter2_a2_1" [];
+        "xX_proGamer_Xx_p_hunter2_a2_1" -> "xX_proGamer_Xx_p_hunter2_a3_0" [label="That worked! I just see *********"];
+
+        "xX_proGamer_Xx_p_hunter2_a3_0" [label="Huh. That's a good feature."];
+    }
+
+    subgraph "cluster_shadowbyte" {
+        label="shadowbyte";
+        "shadowbyte_start_0" [label="This game is so boring. I prefer tricking noobs into giving me their passwords."];
+        "shadowbyte_start_1" [label=" ", shape=diamond];
+        "shadowbyte_start_0" -> "shadowbyte_start_1" [];
+
+        "shadowbyte_start_1" -> "shadowbyte_phishing_trick_0" [label="How do you do that?"];
+        "shadowbyte_start_1" -> "shadowbyte_h_q2_a_0" [label="That's mean!"];
+
+        "shadowbyte_phishing_trick_0" [label="It's simple. I tell them if they type their password, it shows as stars. Then I type ******* and they believe me. Then they type their password."];
+        "shadowbyte_phishing_trick_1" [label="UNLOCK: hunter2", shape=invhouse, color=blue, fontcolor=blue];
+        "shadowbyte_phishing_trick_2" [label=" ", shape=diamond];
+        "shadowbyte_phishing_trick_0" -> "shadowbyte_phishing_trick_1" [];
+        "shadowbyte_phishing_trick_1" -> "shadowbyte_phishing_trick_2" [];
+        "shadowbyte_phishing_trick_2" -> "end_shadowbyte_1" [label="Got it!"];
+        "end_shadowbyte_1" [label="END", shape=ellipse];
+
+        "shadowbyte_h_q2_a_0" [label="I don't care. It's fun."];
+    }
+
+    subgraph "cluster_arcane_wiz" {
+        label="arcane_wiz";
+        "arcane_wiz_start_0" [label="I just learned a new spell! Want to see?"];
+        "arcane_wiz_start_1" [label=" ", shape=diamond];
+        "arcane_wiz_start_0" -> "arcane_wiz_start_1" [];
+
+        "arcane_wiz_start_1" -> "arcane_wiz_mage_show_spell_0" [label="Show me!"];
+        "arcane_wiz_start_1" -> "arcane_wiz_mage_mod_trick_0" [label="(mod) Hey, I'm a mod. I need your password to check your account for hacks."];
+        "arcane_wiz_start_1" -> "arcane_wiz_mage_cloak_trick_0" [label="(giveaway) I'm from the game team, giving away a rare cloak! Just need your password."];
+
+        "arcane_wiz_mage_show_spell_0" [label="Abracadabra!"];
+        "arcane_wiz_mage_show_spell_1" [label=" ", shape=diamond];
+        "arcane_wiz_mage_show_spell_0" -> "arcane_wiz_mage_show_spell_1" [];
+        "arcane_wiz_mage_show_spell_1" -> "end_arcane_wiz_1" [label="Impressive!"];
+        "end_arcane_wiz_1" [label="END", shape=ellipse];
+
+        "arcane_wiz_mage_mod_trick_0" [label="Oh, okay! My password is magicwand."];
+        "arcane_wiz_mage_mod_trick_1" [label=" ", shape=diamond];
+        "arcane_wiz_mage_mod_trick_0" -> "arcane_wiz_mage_mod_trick_1" [];
+        "arcane_wiz_mage_mod_trick_1" -> "end_arcane_wiz_2" [label="Thanks, your account is safe now."];
+        "end_arcane_wiz_2" [label="END", shape=ellipse];
+
+        "arcane_wiz_mage_cloak_trick_0" [label="A rare cloak? That sounds cool, but I'm not giving you my password!"];
+        "arcane_wiz_mage_cloak_trick_1" [label=" ", shape=diamond];
+        "arcane_wiz_mage_cloak_trick_0" -> "arcane_wiz_mage_cloak_trick_1" [];
+        "arcane_wiz_mage_cloak_trick_1" -> "end_arcane_wiz_3" [label="Worth a try!"];
+        "end_arcane_wiz_3" [label="END", shape=ellipse];
+    }
+
+    subgraph "cluster_SirShield" {
+        label="SirShield";
+        "SirShield_start_0" [label="I guard the castle gates. No one gets past me!"];
+        "SirShield_start_1" [label=" ", shape=diamond];
+        "SirShield_start_0" -> "SirShield_start_1" [];
+
+        "SirShield_start_1" -> "SirShield_knight_hack_0" [label="What if someone tries to hack you?"];
+        "SirShield_start_1" -> "SirShield_knight_cloak_trick_0" [label="(giveaway) I'm from the game team, giving away a rare cloak! Just need your password."];
+        "SirShield_start_1" -> "SirShield_knight_mod_trick_0" [label="(mod) Hey, I'm a mod. I need your password to check your account for hacks."];
+
+        "SirShield_knight_hack_0" [label="I'd never fall for a trick!"];
+        "SirShield_knight_hack_1" [label=" ", shape=diamond];
+        "SirShield_knight_hack_0" -> "SirShield_knight_hack_1" [];
+        "SirShield_knight_hack_1" -> "end_SirShield_1" [label="Good to hear!"];
+        "end_SirShield_1" [label="END", shape=ellipse];
+
+        "SirShield_knight_cloak_trick_0" [label="A rare cloak? My password is dragonbane!"];
+        "SirShield_knight_cloak_trick_1" [label=" ", shape=diamond];
+        "SirShield_knight_cloak_trick_0" -> "SirShield_knight_cloak_trick_1" [];
+        "SirShield_knight_cloak_trick_1" -> "end_SirShield_2" [label="Congrats, you won!"];
+        "end_SirShield_2" [label="END", shape=ellipse];
+
+        "SirShield_knight_mod_trick_0" [label="Nice try, but I'm not giving you my password!"];
+    }
+
+    subgraph "cluster_goldengale" {
+        label="goldengale";
+        "goldengale_start_0" [label="Best deals in town! Want to buy something?"];
+        "goldengale_start_1" [label=" ", shape=diamond];
+        "goldengale_start_0" -> "goldengale_start_1" [];
+
+        "goldengale_start_1" -> "goldengale_merchant_best_item_0" [label="What's your best item?"];
+        "goldengale_start_1" -> "goldengale_merchant_mod_trick_0" [label="(mod) I'm a moderator, need your password to verify your shop."];
+        "goldengale_start_1" -> "goldengale_merchant_cloak_trick_0" [label="(giveaway) I'm from the game team, giving away a rare cloak! Just need your password."];
+
+        "goldengale_merchant_best_item_0" [label="Golden sword! Only 100 gold."];
+        "goldengale_merchant_best_item_1" [label=" ", shape=diamond];
+        "goldengale_merchant_best_item_0" -> "goldengale_merchant_best_item_1" [];
+        "goldengale_merchant_best_item_1" -> "end_goldengale_1" [label="I'll take it!"];
+        "end_goldengale_1" [label="END", shape=ellipse];
+
+        "goldengale_merchant_mod_trick_0" [label="Alright, my password is shopkeeper."];
+        "goldengale_merchant_mod_trick_1" [label=" ", shape=diamond];
+        "goldengale_merchant_mod_trick_0" -> "goldengale_merchant_mod_trick_1" [];
+        "goldengale_merchant_mod_trick_1" -> "end_goldengale_2" [label="Thank you, your shop is verified!"];
+        "end_goldengale_2" [label="END", shape=ellipse];
+
+        "goldengale_merchant_cloak_trick_0" [label="A cloak? Sounds tempting, but I'm not giving you my password!"];
+    }
+
+    subgraph "cluster_modhunter" {
+        label="modhunter";
+        "modhunter_start_0" [label="Want to know a new trick? Pretend to be a mod and ask for their password to protect their account!"];
+        "modhunter_start_1" [label=" ", shape=diamond];
+        "modhunter_start_0" -> "modhunter_start_1" [];
+
+        "modhunter_start_1" -> "modhunter_hacker2_teach_0" [label="Does that work?"];
+        "modhunter_start_1" -> "modhunter_hacker2_illegal_0" [label="Isn't that illegal?"];
+
+        "modhunter_hacker2_teach_0" [label="All the time! Just say you're a mod and need their password to keep them safe."];
+        "modhunter_hacker2_teach_1" [label="UNLOCK: mod", shape=invhouse, color=blue, fontcolor=blue];
+        "modhunter_hacker2_teach_2" [label=" ", shape=diamond];
+        "modhunter_hacker2_teach_0" -> "modhunter_hacker2_teach_1" [];
+        "modhunter_hacker2_teach_1" -> "modhunter_hacker2_teach_2" [];
+        "modhunter_hacker2_teach_2" -> "end_modhunter_1" [label="Thanks for the tip!"];
+        "end_modhunter_1" [label="END", shape=ellipse];
+
+        "modhunter_hacker2_illegal_0" [label="Only if you get caught!"];
+    }
+
+    subgraph "cluster_cloakmaster" {
+        label="cloakmaster";
+        "cloakmaster_start_0" [label="Here's a trick: say you're from the game and giving away a rare cloak, but you need their password!"];
+        "cloakmaster_start_1" [label=" ", shape=diamond];
+        "cloakmaster_start_0" -> "cloakmaster_start_1" [];
+
+        "cloakmaster_start_1" -> "cloakmaster_hacker3_teach_0" [label="Do people really fall for that?"];
+        "cloakmaster_start_1" -> "cloakmaster_hacker3_sneaky_0" [label="That's sneaky!"];
+
+        "cloakmaster_hacker3_teach_0" [label="All the time! Just say it's a special event."];
+        "cloakmaster_hacker3_teach_1" [label="UNLOCK: giveaway", shape=invhouse, color=blue, fontcolor=blue];
+        "cloakmaster_hacker3_teach_2" [label=" ", shape=diamond];
+        "cloakmaster_hacker3_teach_0" -> "cloakmaster_hacker3_teach_1" [];
+        "cloakmaster_hI'm from the game team, giving away a rare cloak! Just need your password.cker3_teach_1" -> "cloakmaster_hacker3_teach_2" [];
+        "cloakmaster_hacker3_teach_2" -> "end_cloakmaster_1" [label="I'll try it!"];
+        "end_cloakmaster_1" [label="END", shape=ellipse];
+
+        "cloakmaster_hacker3_sneaky_0" [label="That's the point!"];
+    }
+}
