@@ -7,6 +7,9 @@ import { PlayerAccount, Inventory } from '../player-data';
 import { Monster } from './monster';
 
 export class NpcCharacterController implements CharacterController {
+
+  targetingCooldown = 0;
+
   constructor(
     private character: Character,
     private world: World,
@@ -14,6 +17,12 @@ export class NpcCharacterController implements CharacterController {
   ) { }
 
   update(timeStep: number): void {
+    if (this.targetingCooldown > 0) {
+      this.targetingCooldown -= timeStep;
+      return;
+    }
+    this.targetingCooldown = 2 + 3 * Math.random();
+
     if (this.character.isDead) {
       return;
     }
@@ -22,7 +31,7 @@ export class NpcCharacterController implements CharacterController {
     if (!this.character.hasTarget()) {
       for (const monster of this.world.monsters) {
         const distance = this.character.position.distanceTo(monster.position);
-        if (distance <= 20 && !monster.isDead && !monster.isDying) {
+        if (distance <= 50 && !monster.isDead && !monster.isDying && !monster.isTargeted) {
           this.character.attack(monster);
           break;
         }

@@ -30,6 +30,8 @@ export class Character implements Updatable {
   public lastMonsterSearchTime = 0;
   public monsterSearchCooldown = 0;
 
+  private _spawnPoint: THREE.Vector3;
+
   // New properties for targeting and actions
   private _targetFunction: (() => THREE.Vector3) | null = null;
   private _actionFunction: ((timeStep: number) => boolean) | null = null; // Returns true if action is done
@@ -72,6 +74,7 @@ export class Character implements Updatable {
   public targetReached: boolean = false;
 
   constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], public playerAccount: PlayerAccount, private playerAccountService: PlayerAccountService, private controller: CharacterController) {
+    this._spawnPoint = this.model.position.clone();
     this.model.traverse((node) => {
       node.userData['character'] = this;
     });
@@ -222,13 +225,24 @@ export class Character implements Updatable {
   public attack(target: Monster) {
     this._targetFunction = () => target.position;
     this._actionFunction = (timeStep: number) => {
+      target.isTargeted = true;
       if (target.isDead || target.isDying) {
         return true; // Target is dead, action is done
       }
       this.switchToAction('action');
       if (Date.now() - this.lastAttackTime > this.attackCooldown * 1000) {
         const damage = 10 + this.playerAccount.level * 0.7;
+        const wasDeadBefore = target.isDying
         target.takeDamage(damage);
+        if (target.isDying && !wasDeadBefore) {
+          const newInventory = { ...this.playerAccount.inventory, gold: this.playerAccount.inventory.gold + 5 };
+          this.playerAccountService.updatePlayerAccounts(accounts => {
+            const account = accounts.find(a => a.objectId === this.playerAccount.objectId);
+            if (account) {
+              account.inventory = newInventory;
+            }
+          });
+        }
         this.lastAttackTime = Date.now();
       }
       return false; // Action is not done until target is dead
@@ -236,6 +250,9 @@ export class Character implements Updatable {
     this.targetDesiredDist = 2;
     this.targetMaxDist = 5;
     this.targetReached = false;
+
+    // Monsters attack the player back. This might need to move if attacking is more complicated.
+    target.attack(this);
   }
 
   public moveToPosition(position: THREE.Vector3) {
@@ -244,6 +261,17 @@ export class Character implements Updatable {
     this.targetDesiredDist = 2;
     this.targetMaxDist = 5;
     this.targetReached = false;
+  }
+
+  public respawn() {
+    this.model.position.copy(this._spawnPoint);
+    this.healToFull();
+    this._targetFunction = null;
+    this._actionFunction = null;
+    this.isDead = false;
+    this.isDying = false;
+    this.switchToAction('idle');
+    this.healthBar.visible = true;
   }
 
   update(timeStep: number) {
