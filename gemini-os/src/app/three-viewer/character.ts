@@ -225,6 +225,7 @@ export class Character implements Updatable {
       if (target.isDead || target.isDying) {
         return true; // Target is dead, action is done
       }
+      this.switchToAction('action');
       if (Date.now() - this.lastAttackTime > this.attackCooldown * 1000) {
         const damage = 10 + this.playerAccount.level * 0.7;
         target.takeDamage(damage);
@@ -246,7 +247,7 @@ export class Character implements Updatable {
   }
 
   update(timeStep: number) {
-    if (this.isDead) {
+    if (this.isDead || this.isDying) {
       this.mixer.update(timeStep);
       return;
     }

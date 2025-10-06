@@ -147,11 +147,39 @@ export class Monster implements Updatable {
     this.state = 'wandering'; // Or a new 'moving' state if preferred
   }
 
+  private _handleMonsterAI(timeStep: number) {
+    if (this.isDying || this.isDead) {
+      return;
+    }
+
+    if (this.state === 'idle') {
+      this.idleTimer -= timeStep;
+      if (this.idleTimer <= 0) {
+        this.state = 'wandering';
+        this.setNewWanderTarget();
+      }
+    } else if (this.state === 'wandering') {
+      if (this._targetFunction) {
+        const targetPosition = this._targetFunction();
+        if (this.position.distanceTo(targetPosition) < 0.1) {
+          this.state = 'idle';
+          this.setIdleTimer();
+          this._targetFunction = null;
+        }
+      } else {
+        this.state = 'idle';
+        this.setIdleTimer();
+      }
+    }
+  }
+
   update(timeStep: number) {
-    if (this.isDead) {
+    if (this.isDead || this.isDying) {
       this.mixer.update(timeStep);
       return;
     }
+
+    let animationState: 'idle' | 'walk' | 'attack' = 'idle';
 
     if (this._targetFunction) {
       const targetPosition = this._targetFunction();
@@ -172,43 +200,22 @@ export class Monster implements Updatable {
             this._targetFunction = null;
             this._actionFunction = null;
             this.targetReached = false;
-            this.state = 'idle'; // Reset state after action is done
+            this.state = 'idle';
           }
         }
-        this.switchToAction('attack'); // Monster uses attack animation for action
+        animationState = 'attack';
       } else {
-        // Move towards target
         const direction = new THREE.Vector3().subVectors(targetPosition, this.model.position);
         direction.normalize();
         this.model.position.add(direction.multiplyScalar(this.speed * timeStep));
-        this.switchToAction('walk');
+        animationState = 'walk';
       }
     } else {
-      // Monster AI when no specific target/action
-      if (this.state === 'idle') {
-        this.idleTimer -= timeStep;
-        if (this.idleTimer <= 0) {
-          this.state = 'wandering';
-          this.setNewWanderTarget();
-        }
-      } else if (this.state === 'wandering') {
-        const targetFunc = this._targetFunction;
-        if (targetFunc) {
-          const targetPosition = (targetFunc as () => THREE.Vector3)(); // Call targetFunc here, now it's guaranteed not null
-          // If setNewWanderTarget failed to find a point, or if it reached the point
-          if (this.position.distanceTo(targetPosition) < 0.1) {
-            this.state = 'idle';
-            this.setIdleTimer();
-            this._targetFunction = null;
-          }
-        } else {
-          this.state = 'idle';
-          this.setIdleTimer();
-          this._targetFunction = null;
-        }
-      }
-      this.switchToAction('idle');
+      this._handleMonsterAI(timeStep);
+      animationState = 'idle';
     }
+
+    this.switchToAction(animationState);
 
     this.raycaster.set(new THREE.Vector3(this.model.position.x, 10, this.model.position.z), new THREE.Vector3(0, -1, 0));
     const intersects = this.raycaster.intersectObjects(this.scene.children, true);
