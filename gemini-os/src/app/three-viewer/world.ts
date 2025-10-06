@@ -15,7 +15,7 @@ export class World implements Updatable {
   public scene!: THREE.Object3D;
   public characters: Character[] = [];
   public monsters: Monster[] = [];
-  public doorsOpened: number = 3; // for debugging. 0;
+  public doorsOpened: number = 0;
 
   public playerCharacter: Character | undefined;
   private playerObjectId: string | undefined;
@@ -85,6 +85,7 @@ export class World implements Updatable {
 
             const spawnPoint = this.spawnPoints[account.objectId];
             character.position.copy(spawnPoint);
+            character.spawnPoint = spawnPoint;
 
             this.characters.push(character);
             this.scene.add(characterObject);
@@ -110,6 +111,7 @@ export class World implements Updatable {
     const spawnPoint = this.spawnPoints[player.objectId] ?? this.spawnPoints['Spawn']
     if (spawnPoint) {
       character.position.copy(spawnPoint);
+      character.spawnPoint = spawnPoint;
     }
 
     this.characters.push(character);

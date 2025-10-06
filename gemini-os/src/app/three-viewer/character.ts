@@ -30,7 +30,7 @@ export class Character implements Updatable {
   public lastMonsterSearchTime = 0;
   public monsterSearchCooldown = 0;
 
-  private _spawnPoint: THREE.Vector3;
+  public spawnPoint: THREE.Vector3 = new THREE.Vector3(0,0,0);
 
   // New properties for targeting and actions
   private _targetFunction: (() => THREE.Vector3) | null = null;
@@ -74,8 +74,6 @@ export class Character implements Updatable {
   public targetReached: boolean = false;
 
   constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], public playerAccount: PlayerAccount, private playerAccountService: PlayerAccountService, private controller: CharacterController) {
-    this._spawnPoint = this.model.position.clone();
-    console.log("init player", playerAccount, this._spawnPoint)
     this.model.traverse((node) => {
       node.userData['character'] = this;
     });
@@ -267,7 +265,7 @@ export class Character implements Updatable {
   }
 
   public respawn() {
-    this.model.position.copy(this._spawnPoint);
+    this.model.position.copy(this.spawnPoint);
     this.healToFull();
     this._targetFunction = null;
     this._actionFunction = null;
