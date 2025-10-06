@@ -8,8 +8,8 @@ import { CharacterController } from './character-controller';
 
 
 export class Character implements Updatable {
-  public targetPosition: THREE.Vector3 | null = null;
-  public attackTarget: Monster | null = null;
+  public target: THREE.Vector3 | Monster | null = null;
+  public targetAction: (() => void) | null = null;
   public speed = 15;
   private raycaster = new THREE.Raycaster();
 
@@ -21,12 +21,14 @@ export class Character implements Updatable {
   private currentAction: THREE.AnimationAction;
   public usernameLabel!: CSS2DObject;
   private healthBar!: CSS2DObject;
-  private healthBarProgress!: HTMLDivElement;
+  public healthBarProgress!: HTMLDivElement;
 
   public health = 100;
   public maxHealth = 100;
   public attackCooldown = 1;
   public lastAttackTime = 0;
+  public lastActionTime = 0; // New property to track when the last action was performed
+  public minActionDuration = 0.5; // New property: minimum time in seconds to stay in action state
   public isDead = false;
   public isDying = false;
   public lastMonsterSearchTime = 0;
@@ -122,22 +124,19 @@ export class Character implements Updatable {
     this.currentAction.play();
   }
 
+  public dispose() {
+    this.model.remove(this.usernameLabel);
+    this.model.remove(this.healthBar);
+  }
+
   public get position(): THREE.Vector3 {
     return this.model.position;
   }
 
-  public setTargetPosition(position: THREE.Vector3) {
-    if (this.isDead) return;
-    this.targetPosition = position;
-    this.attackTarget = null;
-  }
-
-  public setAttackTarget(monster: Monster) {
-    if (this.isDead) return;
-    this.attackTarget = monster;
-    this.targetPosition = monster.position;
-    monster.setAttackTarget(this);
-    monster.isTargeted = true;
+  public setTarget(target: THREE.Vector3 | Monster | null, action: (() => void) | null) {
+    this.target = target;
+    this.targetAction = action;
+    this.lastActionTime = 0; // Reset action time when target changes
   }
 
   public healToFull() {
@@ -189,6 +188,66 @@ export class Character implements Updatable {
     if (this.isDead) {
       this.mixer.update(timeStep);
       return;
+    }
+
+    if (this.target) {
+      let targetPosition: THREE.Vector3;
+      let attackRange = 5; // Default attack range
+
+      if (this.target instanceof Monster) {
+        targetPosition = this.target.position;
+        // If the monster is dead or dying, clear the target
+        if (this.target.isDead || this.target.isDying) {
+          this.setTarget(null, null);
+          this.switchToAction('idle');
+          return;
+        }
+      } else {
+        targetPosition = this.target;
+        attackRange = 1; // Closer range for non-monster targets
+      }
+
+      const distance = this.position.distanceTo(targetPosition);
+
+      // Determine if we should be in the action state
+      const shouldBeInActionState = distance <= attackRange;
+
+      // Determine if we are currently in the action state
+      const inActionState = this.currentAction === this.actionAction;
+      const timeSinceLastAction = (Date.now() / 1000) - this.lastActionTime;
+
+      // If we are in action state and haven't met the minimum duration, stay in action state
+      if (inActionState && timeSinceLastAction < this.minActionDuration) {
+        // Stay in action state
+        this.switchToAction('action');
+        this.model.lookAt(targetPosition);
+        if (this.targetAction) {
+          this.targetAction();
+        }
+      } else if (shouldBeInActionState) {
+        // Transition to action state or continue action state if min duration met
+        if (!inActionState) {
+          this.lastActionTime = Date.now() / 1000; // Record time when entering action state
+        }
+        if (this.target instanceof Monster) {
+          this.switchToAction('action');
+        } else {
+          this.switchToAction('idle'); // For non-monster targets, just idle
+        }
+        this.model.lookAt(targetPosition);
+        if (this.targetAction) {
+          this.targetAction();
+        }
+      } else {
+        // Not in action range and not forced to stay in action state, so walk
+        this.switchToAction('walk');
+        const direction = new THREE.Vector3().subVectors(targetPosition, this.model.position);
+        direction.normalize();
+        this.model.position.add(direction.multiplyScalar(this.speed * timeStep));
+        this.model.lookAt(targetPosition);
+      }
+    } else {
+      this.switchToAction('idle');
     }
 
     this.controller.update(timeStep);

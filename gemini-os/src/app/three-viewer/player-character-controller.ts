@@ -26,70 +26,10 @@ export class PlayerCharacterController implements CharacterController {
   }
 
   update(timeStep: number): void {
-    // Player character movement and animation logic (can be expanded later)
+    // The character's update method now handles movement and actions based on its target.
+    // The controller's update method is primarily for decision-making.
     if (this.character.isDead) {
       return;
-    }
-
-    if (this.character.attackTarget) {
-      const distanceToTarget = this.character.position.distanceTo(this.character.attackTarget.position);
-      if (distanceToTarget > 20) {
-        this.character.attackTarget = null;
-        this.character.targetPosition = null;
-        return;
-      }
-
-      if (this.character.attackTarget.isDead || this.character.attackTarget.isDying) {
-        this.character.healToFull();
-        if (this.character.attackTarget.isDead) {
-          this.playerAccountService.updatePlayerAccounts((accounts: PlayerAccount[]) => {
-            const account = accounts.find((a: PlayerAccount) => a.objectId === this.character.playerAccount.objectId);
-            if (account) {
-              account.inventory = { ...account.inventory, gold: account.inventory.gold + 5 };
-            }
-          });
-        }
-        this.character.attackTarget = null;
-        this.character.targetPosition = null;
-      } else {
-        const distance = this.character.position.distanceTo(this.character.attackTarget.position);
-        if (distance > 5) {
-          this.character.switchToAction('walk');
-          const direction = new THREE.Vector3().subVectors(this.character.attackTarget.position, this.character.position);
-          direction.normalize();
-          this.character.model.position.add(direction.multiplyScalar(this.character.speed * timeStep));
-          this.character.model.lookAt(this.character.attackTarget.position);
-        } else {
-          this.character.switchToAction('action');
-          this.character.model.lookAt(this.character.attackTarget.position);
-          if (Date.now() - this.character.lastAttackTime > this.character.attackCooldown * 1000) {
-            const damage = this.character.playerAccount.level * 10;
-            this.character.attackTarget.takeDamage(damage);
-            this.character.lastAttackTime = Date.now();
-
-            if (this.character.attackTarget.isDying) {
-              this.playerAccountService.updatePlayerAccounts((accounts: PlayerAccount[]) => {
-                const account = accounts.find((a: PlayerAccount) => a.objectId === this.character.playerAccount.objectId);
-                if (account) {
-                  account.inventory = { ...account.inventory, gold: account.inventory.gold + 5 };
-                }
-              });
-            }
-          }
-        }
-      }
-    } else if (this.character.targetPosition) {
-      this.character.switchToAction('walk');
-      const direction = new THREE.Vector3().subVectors(this.character.targetPosition, this.character.position);
-      if (direction.length() > 1.5 * this.character.speed * timeStep) {
-        direction.normalize();
-        this.character.model.position.add(direction.multiplyScalar(this.character.speed * timeStep));
-        this.character.model.lookAt(this.character.targetPosition);
-      } else {
-        this.character.targetPosition = null;
-      }
-    } else {
-      this.character.switchToAction('idle');
     }
   }
 
@@ -109,25 +49,7 @@ export class PlayerCharacterController implements CharacterController {
       const intersection = intersects[0];
 
       if (intersection.object.name.includes('Door')) {
-        const playerAccount = this.character.playerAccount;
-        if (playerAccount.inventory.keys > 0) {
-          const newInventory = { ...playerAccount.inventory, keys: playerAccount.inventory.keys - 1 };
-          this.world.scene.remove(intersection.object);
-          this.world.doorsOpened++;
-          this.playerAccountService.updatePlayerAccounts(accounts => {
-            const account = accounts.find(a => a.objectId === playerAccount.objectId);
-            if (account) {
-              account.inventory = newInventory;
-            }
-          });
-          if (this.showMessage) {
-            this.showMessage(`Door opened! Keys left: ${playerAccount.inventory.keys}, Doors opened: ${this.world.doorsOpened}`);
-          }
-        } else {
-          if (this.showMessage) {
-            this.showMessage('You need a key to open this door!');
-          }
-        }
+        this.character.setTarget(intersection.object.position, () => this.openDoor(intersection.object));
         return;
       }
 
@@ -138,22 +60,63 @@ export class PlayerCharacterController implements CharacterController {
 
       const monster = intersection.object.userData['monster'] as Monster;
       if (monster) {
-        this.character.setAttackTarget(monster);
+        this.character.setTarget(monster, () => this.attackMonster(monster));
         monster.setAttackTarget(this.character);
         return;
       }
 
       if (intersection.object.name.includes('Ground')) {
-        const groundNumber = parseInt(intersection.object.name.replace('Ground', ''), 10);
-        if (groundNumber === this.world.doorsOpened) {
-          this.character.setTargetPosition(intersection.point);
-        } else {
-          if (this.showMessage) {
-            this.showMessage(`You need to open ${groundNumber} doors to access this area.`);
-          }
-        }
+        this.character.setTarget(intersection.point, null);
+        return;
       }
     }
     return;
+  }
+
+  private attackMonster(monster: Monster) {
+    if (this.character.isDead || monster.isDead || monster.isDying) {
+      this.character.setTarget(null, null);
+      return;
+    }
+
+    if (Date.now() - this.character.lastAttackTime > this.character.attackCooldown * 1000) {
+      const damage = this.character.playerAccount.level * 10;
+      monster.takeDamage(damage);
+      this.character.lastAttackTime = Date.now();
+
+      if (monster.isDying) {
+        this.playerAccountService.updatePlayerAccounts((accounts: PlayerAccount[]) => {
+          const account = accounts.find((a: PlayerAccount) => a.objectId === this.character.playerAccount.objectId);
+          if (account) {
+            account.inventory = { ...account.inventory, gold: account.inventory.gold + 5 };
+          }
+        });
+        this.character.setTarget(null, null);
+      }
+    }
+  }
+
+  private openDoor(doorObject: THREE.Object3D) {
+    const playerAccount = this.character.playerAccount;
+    if (playerAccount.inventory.keys > 0) {
+      const newInventory = { ...playerAccount.inventory, keys: playerAccount.inventory.keys - 1 };
+      this.world.scene.remove(doorObject);
+      this.world.doorsOpened++;
+      this.playerAccountService.updatePlayerAccounts(accounts => {
+        const account = accounts.find(a => a.objectId === playerAccount.objectId);
+        if (account) {
+          account.inventory = newInventory;
+        }
+      });
+      if (this.showMessage) {
+        this.showMessage(`Door opened! Keys left: ${playerAccount.inventory.keys}, Doors opened: ${this.world.doorsOpened}`);
+      }
+      this.character.setTarget(null, null);
+    } else {
+      if (this.showMessage) {
+        this.showMessage('You need a key to open this door!');
+      }
+      this.character.setTarget(null, null);
+    }
   }
 }

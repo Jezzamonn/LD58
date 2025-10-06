@@ -97,6 +97,7 @@ export class World implements Updatable {
     this.playerObjectId = player.objectId;
     const existingCharacter = this.characters.find(c => c.playerAccount.objectId === player.objectId);
     if (existingCharacter) {
+      existingCharacter.dispose();
       this.scene.remove(existingCharacter.model);
       this.characters = this.characters.filter(c => c !== existingCharacter);
     }
@@ -124,6 +125,7 @@ export class World implements Updatable {
         y: this.playerCharacter.position.y,
         z: this.playerCharacter.position.z,
       };
+      this.playerCharacter.dispose();
       // Remove ANY character the player is controlling, including characters that were previously NPCs.
       this.scene.remove(this.playerCharacter.model);
       this.characters = this.characters.filter(c => c !== this.playerCharacter);
