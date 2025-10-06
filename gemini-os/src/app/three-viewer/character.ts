@@ -3,22 +3,20 @@ import { Updatable } from './updatable';
 import { PlayerAccount } from '../player-data';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { Monster } from './monster';
+import { World } from './world';
 import { PlayerAccountService } from '../player-account.service';
 import { CharacterController } from './character-controller';
 
-
 export class Character implements Updatable {
-  public target: THREE.Vector3 | Monster | null = null;
-  public targetAction: (() => void) | null = null;
   public speed = 15;
   private raycaster = new THREE.Raycaster();
 
-  private mixer: THREE.AnimationMixer;
-  private idleAction: THREE.AnimationAction;
-  private walkAction: THREE.AnimationAction;
-  private actionAction: THREE.AnimationAction;
+  public mixer: THREE.AnimationMixer;
+  public idleAction: THREE.AnimationAction;
+  public walkAction: THREE.AnimationAction;
+  public actionAction: THREE.AnimationAction;
   private dieAction: THREE.AnimationAction;
-  private currentAction: THREE.AnimationAction;
+  public currentAction: THREE.AnimationAction;
   public usernameLabel!: CSS2DObject;
   private healthBar!: CSS2DObject;
   public healthBarProgress!: HTMLDivElement;
@@ -27,12 +25,51 @@ export class Character implements Updatable {
   public maxHealth = 100;
   public attackCooldown = 1;
   public lastAttackTime = 0;
-  public lastActionTime = 0; // New property to track when the last action was performed
-  public minActionDuration = 0.5; // New property: minimum time in seconds to stay in action state
   public isDead = false;
   public isDying = false;
   public lastMonsterSearchTime = 0;
   public monsterSearchCooldown = 0;
+
+  // New properties for targeting and actions
+  private _targetFunction: (() => THREE.Vector3) | null = null;
+  private _actionFunction: ((timeStep: number) => boolean) | null = null; // Returns true if action is done
+
+  public hasTarget(): boolean {
+    return !!this._targetFunction;
+  }
+
+  public useKeyOnDoor(doorObject: THREE.Object3D, showMessage: ((message: string) => void) | undefined, world: World) {
+    this._targetFunction = () => doorObject.position;
+    this._actionFunction = (timeStep: number) => {
+      const playerAccount = this.playerAccount;
+      if (playerAccount.inventory.keys > 0) {
+        const newInventory = { ...playerAccount.inventory, keys: playerAccount.inventory.keys - 1 };
+        world.scene.remove(doorObject);
+        world.doorsOpened++;
+        this.playerAccountService.updatePlayerAccounts(accounts => {
+          const account = accounts.find(a => a.objectId === playerAccount.objectId);
+          if (account) {
+            account.inventory = newInventory;
+          }
+        });
+        if (showMessage) {
+          showMessage(`Door opened! Keys left: ${playerAccount.inventory.keys}, Doors opened: ${world.doorsOpened}`);
+        }
+        return true; // Action done
+      } else {
+        if (showMessage) {
+          showMessage('You need a key to open this door!');
+        }
+        return true; // Action done, but failed
+      }
+    };
+    this.targetDesiredDist = 1;
+    this.targetMaxDist = 2; // A small buffer
+    this.targetReached = false;
+  }
+  public targetDesiredDist: number = 0;
+  public targetMaxDist: number = 0;
+  public targetReached: boolean = false;
 
   constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[], public playerAccount: PlayerAccount, private playerAccountService: PlayerAccountService, private controller: CharacterController) {
     this.model.traverse((node) => {
@@ -133,22 +170,16 @@ export class Character implements Updatable {
     return this.model.position;
   }
 
-  public setTarget(target: THREE.Vector3 | Monster | null, action: (() => void) | null) {
-    this.target = target;
-    this.targetAction = action;
-    this.lastActionTime = 0; // Reset action time when target changes
-  }
-
   public healToFull() {
     this.health = this.maxHealth;
-    this.healthBarProgress.style.width = `${(this.health / this.maxHealth) * 100}%`;
-    this.healthBar.visible = false;
+    this._updateHealthBar();
     console.log(`Character ${this.playerAccount.username} healed to full health.`);
   }
 
   public takeDamage(amount: number) {
     if (this.isDead) return;
     this.health -= amount;
+    this._updateHealthBar();
     if (this.health <= 0) {
       this.health = 0;
       this.isDead = true;
@@ -156,8 +187,12 @@ export class Character implements Updatable {
       this.switchToAction('die', false);
       this.healthBar.visible = false;
       console.log('Character is dead');
-    } else {
     }
+  }
+
+  private _updateHealthBar() {
+    this.healthBar.visible = this.health < this.maxHealth;
+    this.healthBarProgress.style.width = `${(this.health / this.maxHealth) * 100}%`;
   }
 
   public switchToAction(actionName: 'idle' | 'walk' | 'action' | 'die', loop: boolean = true) {
@@ -184,73 +219,73 @@ export class Character implements Updatable {
     this.currentAction = action;
   }
 
+  public attack(target: Monster) {
+    this._targetFunction = () => target.position;
+    this._actionFunction = (timeStep: number) => {
+      if (target.isDead || target.isDying) {
+        return true; // Target is dead, action is done
+      }
+      if (Date.now() - this.lastAttackTime > this.attackCooldown * 1000) {
+        const damage = 10 + this.playerAccount.level * 0.7;
+        target.takeDamage(damage);
+        this.lastAttackTime = Date.now();
+      }
+      return false; // Action is not done until target is dead
+    };
+    this.targetDesiredDist = 2;
+    this.targetMaxDist = 5;
+    this.targetReached = false;
+  }
+
+  public moveToPosition(position: THREE.Vector3) {
+    this._targetFunction = () => position;
+    this._actionFunction = null; // No specific action, just move
+    this.targetDesiredDist = 2;
+    this.targetMaxDist = 5;
+    this.targetReached = false;
+  }
+
   update(timeStep: number) {
     if (this.isDead) {
       this.mixer.update(timeStep);
       return;
     }
 
-    if (this.target) {
-      let targetPosition: THREE.Vector3;
-      let attackRange = 5; // Default attack range
+    this.controller.update(timeStep);
 
-      if (this.target instanceof Monster) {
-        targetPosition = this.target.position;
-        // If the monster is dead or dying, clear the target
-        if (this.target.isDead || this.target.isDying) {
-          this.setTarget(null, null);
-          this.switchToAction('idle');
-          return;
-        }
-      } else {
-        targetPosition = this.target;
-        attackRange = 1; // Closer range for non-monster targets
+    if (this._targetFunction) {
+      const targetPosition = this._targetFunction();
+      const distance = this.model.position.distanceTo(targetPosition);
+
+      this.model.lookAt(targetPosition);
+
+      if (!this.targetReached && distance <= this.targetDesiredDist) {
+        this.targetReached = true;
+      } else if (this.targetReached && distance > this.targetMaxDist) {
+        this.targetReached = false;
       }
 
-      const distance = this.position.distanceTo(targetPosition);
-
-      // Determine if we should be in the action state
-      const shouldBeInActionState = distance <= attackRange;
-
-      // Determine if we are currently in the action state
-      const inActionState = this.currentAction === this.actionAction;
-      const timeSinceLastAction = (Date.now() / 1000) - this.lastActionTime;
-
-      // If we are in action state and haven't met the minimum duration, stay in action state
-      if (inActionState && timeSinceLastAction < this.minActionDuration) {
-        // Stay in action state
-        this.switchToAction('action');
-        this.model.lookAt(targetPosition);
-        if (this.targetAction) {
-          this.targetAction();
+      if (this.targetReached) {
+        let actionDone = true;
+        if (this._actionFunction) {
+          actionDone = this._actionFunction(timeStep);
         }
-      } else if (shouldBeInActionState) {
-        // Transition to action state or continue action state if min duration met
-        if (!inActionState) {
-          this.lastActionTime = Date.now() / 1000; // Record time when entering action state
-        }
-        if (this.target instanceof Monster) {
-          this.switchToAction('action');
-        } else {
-          this.switchToAction('idle'); // For non-monster targets, just idle
-        }
-        this.model.lookAt(targetPosition);
-        if (this.targetAction) {
-          this.targetAction();
+
+        if (actionDone) {
+          this._targetFunction = null;
+          this._actionFunction = null;
+          this.targetReached = false;
+          console.log('reached point!');
+          this.switchToAction('idle');
         }
       } else {
-        // Not in action range and not forced to stay in action state, so walk
-        this.switchToAction('walk');
+        // Move towards target
         const direction = new THREE.Vector3().subVectors(targetPosition, this.model.position);
         direction.normalize();
         this.model.position.add(direction.multiplyScalar(this.speed * timeStep));
-        this.model.lookAt(targetPosition);
+        this.switchToAction('walk');
       }
-    } else {
-      this.switchToAction('idle');
     }
-
-    this.controller.update(timeStep);
 
     this.raycaster.set(new THREE.Vector3(this.model.position.x, 10, this.model.position.z), new THREE.Vector3(0, -1, 0));
     const intersects = this.raycaster.intersectObjects(this.scene.children, true);
@@ -263,5 +298,6 @@ export class Character implements Updatable {
     this.healthBarProgress.style.width = `${(this.health / this.maxHealth) * 100}%`;
 
     this.mixer.update(timeStep);
+    this._updateHealthBar();
   }
 }

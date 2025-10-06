@@ -4,19 +4,19 @@ import { Character } from './character';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
 export class Monster implements Updatable {
-  private speed = 5;
+  public speed = 5;
   private raycaster = new THREE.Raycaster();
 
-  private mixer: THREE.AnimationMixer;
-  private idleAction: THREE.AnimationAction;
-  private walkAction: THREE.AnimationAction;
-  private attackAction: THREE.AnimationAction;
+  public mixer: THREE.AnimationMixer;
+  public idleAction: THREE.AnimationAction;
+  public walkAction: THREE.AnimationAction;
+  public attackAction: THREE.AnimationAction;
+  public actionAction: THREE.AnimationAction; // Added for Actor interface
   private dieAction: THREE.AnimationAction;
-  private currentAction: THREE.AnimationAction;
+  public currentAction: THREE.AnimationAction;
 
   private spawnPoint: THREE.Vector3;
   private wanderRadius = 10;
-  private targetPosition: THREE.Vector3 | null = null;
   public state: 'idle' | 'wandering' | 'attacking' | 'dead' = 'idle';
   private idleTimer = 0;
 
@@ -28,16 +28,26 @@ export class Monster implements Updatable {
   public isDying = false;
   public isTargeted = false;
 
-  public attackTarget: Character | null = null;
-  private attackCooldown = 2;
-  private lastAttackTime = 0;
+  public attackCooldown = 2;
+  public lastAttackTime = 0;
+
+  // New properties for targeting and actions
+  private _targetFunction: (() => THREE.Vector3) | null = null;
+  private _actionFunction: ((timeStep: number) => boolean) | null = null; // Returns true if action is done
+
+  public hasTarget(): boolean {
+    return !!this._targetFunction;
+  }
+  public targetDesiredDist: number = 0;
+  public targetMaxDist: number = 0;
+  public targetReached: boolean = false;
 
   constructor(public model: THREE.Object3D, private scene: THREE.Object3D, private animations: THREE.AnimationClip[]) {
     this.model.traverse((node) => {
       node.userData['monster'] = this;
     });
 
-    this.spawnPoint = this.model.position.clone();
+    this.spawnPoint = this.model.position.clone(); // Moved initialization here
 
     this.mixer = new THREE.AnimationMixer(this.model);
     const idleClip = THREE.AnimationClip.findByName(this.animations, 'Idle');
@@ -52,6 +62,7 @@ export class Monster implements Updatable {
     const attackClip = THREE.AnimationClip.findByName(this.animations, 'Attack');
     if (!attackClip) throw new Error("Animation 'Attack' not found!");
     this.attackAction = this.mixer.clipAction(attackClip);
+    this.actionAction = this.attackAction; // Initialize actionAction
 
     const dieClip = THREE.AnimationClip.findByName(this.animations, 'Die');
     if (!dieClip) throw new Error("Animation 'Die' not found!");
@@ -89,77 +100,114 @@ export class Monster implements Updatable {
   }
 
   public takeDamage(amount: number) {
-    if (this.state === 'dead') return;
+    if (this.isDead) return;
     this.health -= amount;
     if (this.health <= 0) {
       this.health = 0;
       this.state = 'dead';
       this.isDying = true;
       this.isTargeted = false;
-      this.switchToAction(this.dieAction, false);
+      this.switchToAction('die', false);
       this.healthBar.visible = false;
       console.log('Monster is dead');
     } else {
+      this._updateHealthBar();
     }
   }
 
-  public setAttackTarget(character: Character) {
-    if (this.state === 'dead') return;
-    this.attackTarget = character;
+  private _updateHealthBar() {
+    this.healthBar.visible = this.health < this.maxHealth;
+    this.healthBarProgress.style.width = `${(this.health / this.maxHealth) * 100}%`;
+  }
+
+  public attack(targetCharacter: Character) {
+    this._targetFunction = () => targetCharacter.position;
+    this._actionFunction = (timeStep: number) => {
+      if (targetCharacter.isDead || targetCharacter.isDying) {
+        return true; // Target is dead, action is done
+      }
+      if (Date.now() - this.lastAttackTime > this.attackCooldown * 1000) {
+        targetCharacter.takeDamage(10);
+        this.lastAttackTime = Date.now();
+      }
+      return false; // Action is not done until target is dead
+    };
+    this.targetDesiredDist = 2;
+    this.targetMaxDist = 5;
+    this.targetReached = false;
     this.state = 'attacking';
   }
 
-  update(timeStep: number) {
-    this.mixer.update(timeStep);
+  public moveToPosition(position: THREE.Vector3) {
+    this._targetFunction = () => position;
+    this._actionFunction = null; // No specific action, just move
+    this.targetDesiredDist = 2;
+    this.targetMaxDist = 5;
+    this.targetReached = false;
+    this.state = 'wandering'; // Or a new 'moving' state if preferred
+  }
 
-    if (this.state === 'dead') {
+  update(timeStep: number) {
+    if (this.isDead) {
+      this.mixer.update(timeStep);
       return;
     }
 
-    if (this.state === 'idle') {
-      this.idleTimer -= timeStep;
-      if (this.idleTimer <= 0) {
-        this.state = 'wandering';
-        this.setNewWanderTarget();
-      }
-    }
-    else if (this.state === 'wandering') {
-      if (this.targetPosition) {
-        const direction = this.targetPosition.clone().sub(this.position).normalize();
-        const distance = this.position.distanceTo(this.targetPosition);
+    if (this._targetFunction) {
+      const targetPosition = this._targetFunction();
+      const distance = this.model.position.distanceTo(targetPosition);
 
-        if (distance > 0.1) {
-          this.position.add(direction.multiplyScalar(this.speed * timeStep));
-          this.model.lookAt(this.targetPosition);
-          this.switchToAction(this.walkAction);
+      this.model.lookAt(targetPosition);
+
+      if (!this.targetReached && distance <= this.targetDesiredDist) {
+        this.targetReached = true;
+      } else if (this.targetReached && distance > this.targetMaxDist) {
+        this.targetReached = false;
+      }
+
+      if (this.targetReached) {
+        if (this._actionFunction) {
+          const actionDone = this._actionFunction(timeStep);
+          if (actionDone) {
+            this._targetFunction = null;
+            this._actionFunction = null;
+            this.targetReached = false;
+            this.state = 'idle'; // Reset state after action is done
+          }
+        }
+        this.switchToAction('attack'); // Monster uses attack animation for action
+      } else {
+        // Move towards target
+        const direction = new THREE.Vector3().subVectors(targetPosition, this.model.position);
+        direction.normalize();
+        this.model.position.add(direction.multiplyScalar(this.speed * timeStep));
+        this.switchToAction('walk');
+      }
+    } else {
+      // Monster AI when no specific target/action
+      if (this.state === 'idle') {
+        this.idleTimer -= timeStep;
+        if (this.idleTimer <= 0) {
+          this.state = 'wandering';
+          this.setNewWanderTarget();
+        }
+      } else if (this.state === 'wandering') {
+        const targetFunc = this._targetFunction;
+        if (targetFunc) {
+          const targetPosition = (targetFunc as () => THREE.Vector3)(); // Call targetFunc here, now it's guaranteed not null
+          // If setNewWanderTarget failed to find a point, or if it reached the point
+          if (this.position.distanceTo(targetPosition) < 0.1) {
+            this.state = 'idle';
+            this.setIdleTimer();
+            this._targetFunction = null;
+          }
         } else {
           this.state = 'idle';
           this.setIdleTimer();
-          this.switchToAction(this.idleAction);
+          this._targetFunction = null;
         }
       }
-    } else if (this.state === 'attacking') {
-      if (this.attackTarget) {
-        if (this.attackTarget.isDead || this.attackTarget.isDying) {
-          this.attackTarget = null;
-          this.state = 'idle';
-          return;
-        }
-        const distance = this.position.distanceTo(this.attackTarget.position);
-        if (distance > 5) {
-          const direction = this.attackTarget.position.clone().sub(this.position).normalize();
-          this.position.add(direction.multiplyScalar(this.speed * timeStep));
-          this.model.lookAt(this.attackTarget.position);
-          this.switchToAction(this.walkAction);
-        } else {
-          this.switchToAction(this.attackAction);
-          this.model.lookAt(this.attackTarget.position);
-          if (Date.now() - this.lastAttackTime > this.attackCooldown * 1000) {
-            this.attackTarget.takeDamage(5);
-            this.lastAttackTime = Date.now();
-          }
-        }
-      }
+      this.switchToAction('idle');
     }
 
     this.raycaster.set(new THREE.Vector3(this.model.position.x, 10, this.model.position.z), new THREE.Vector3(0, -1, 0));
@@ -169,8 +217,8 @@ export class Monster implements Updatable {
       this.model.position.y = groundIntersection.point.y;
     }
 
-    this.healthBar.visible = this.health < this.maxHealth;
-    this.healthBarProgress.style.width = `${(this.health / this.maxHealth) * 100}%`;
+    this._updateHealthBar();
+    this.mixer.update(timeStep);
   }
 
   private setNewWanderTarget() {
@@ -184,13 +232,29 @@ export class Monster implements Updatable {
     const groundIntersection = intersects.find((intersect) => intersect.object.name.includes('Ground'));
 
     if (groundIntersection) {
-      this.targetPosition = groundIntersection.point;
+      this.moveToPosition(groundIntersection.point); // Move to the wander point
     } else {
-      // Do nothing, try again later.
+      this._targetFunction = null; // No valid wander target found
     }
   }
 
-  private switchToAction(action: THREE.AnimationAction, loop: boolean = true) {
+  public switchToAction(actionName: 'idle' | 'walk' | 'attack' | 'die', loop: boolean = true) {
+    let action: THREE.AnimationAction;
+    switch (actionName) {
+      case 'idle':
+        action = this.idleAction;
+        break;
+      case 'walk':
+        action = this.walkAction;
+        break;
+      case 'attack':
+        action = this.attackAction;
+        break;
+      case 'die':
+        action = this.dieAction;
+        break;
+    }
+
     if (this.currentAction === action) {
       return;
     }

@@ -19,36 +19,13 @@ export class NpcCharacterController implements CharacterController {
     }
 
     // Monster targeting logic
-    if (!this.character.target) {
+    if (!this.character.hasTarget()) {
       for (const monster of this.world.monsters) {
         const distance = this.character.position.distanceTo(monster.position);
-        if (distance <= 20 && !monster.isDead) {
-          this.character.setTarget(monster, () => this.attackMonster(monster));
+        if (distance <= 20 && !monster.isDead && !monster.isDying) {
+          this.character.attack(monster);
           break;
         }
-      }
-    }
-  }
-
-  private attackMonster(monster: Monster) {
-    if (this.character.isDead || monster.isDead || monster.isDying) {
-      this.character.setTarget(null, null);
-      return;
-    }
-
-    if (Date.now() - this.character.lastAttackTime > this.character.attackCooldown * 1000) {
-      const damage = this.character.playerAccount.level * 10;
-      monster.takeDamage(damage);
-      this.character.lastAttackTime = Date.now();
-
-      if (monster.isDying) {
-        this.playerAccountService.updatePlayerAccounts((accounts: PlayerAccount[]) => {
-          const account = accounts.find((a: PlayerAccount) => a.objectId === this.character.playerAccount.objectId);
-          if (account) {
-            account.inventory = { ...account.inventory, gold: account.inventory.gold + 5 };
-          }
-        });
-        this.character.setTarget(null, null);
       }
     }
   }

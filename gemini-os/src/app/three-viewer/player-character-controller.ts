@@ -49,7 +49,7 @@ export class PlayerCharacterController implements CharacterController {
       const intersection = intersects[0];
 
       if (intersection.object.name.includes('Door')) {
-        this.character.setTarget(intersection.object.position, () => this.openDoor(intersection.object));
+        this.character.useKeyOnDoor(intersection.object, this.showMessage, this.world);
         return;
       }
 
@@ -60,63 +60,16 @@ export class PlayerCharacterController implements CharacterController {
 
       const monster = intersection.object.userData['monster'] as Monster;
       if (monster) {
-        this.character.setTarget(monster, () => this.attackMonster(monster));
-        monster.setAttackTarget(this.character);
+        this.character.attack(monster);
+        monster.attack(this.character); // Monster attacks back with default damage
         return;
       }
 
       if (intersection.object.name.includes('Ground')) {
-        this.character.setTarget(intersection.point, null);
+        this.character.moveToPosition(intersection.point);
         return;
       }
     }
     return;
-  }
-
-  private attackMonster(monster: Monster) {
-    if (this.character.isDead || monster.isDead || monster.isDying) {
-      this.character.setTarget(null, null);
-      return;
-    }
-
-    if (Date.now() - this.character.lastAttackTime > this.character.attackCooldown * 1000) {
-      const damage = this.character.playerAccount.level * 10;
-      monster.takeDamage(damage);
-      this.character.lastAttackTime = Date.now();
-
-      if (monster.isDying) {
-        this.playerAccountService.updatePlayerAccounts((accounts: PlayerAccount[]) => {
-          const account = accounts.find((a: PlayerAccount) => a.objectId === this.character.playerAccount.objectId);
-          if (account) {
-            account.inventory = { ...account.inventory, gold: account.inventory.gold + 5 };
-          }
-        });
-        this.character.setTarget(null, null);
-      }
-    }
-  }
-
-  private openDoor(doorObject: THREE.Object3D) {
-    const playerAccount = this.character.playerAccount;
-    if (playerAccount.inventory.keys > 0) {
-      const newInventory = { ...playerAccount.inventory, keys: playerAccount.inventory.keys - 1 };
-      this.world.scene.remove(doorObject);
-      this.world.doorsOpened++;
-      this.playerAccountService.updatePlayerAccounts(accounts => {
-        const account = accounts.find(a => a.objectId === playerAccount.objectId);
-        if (account) {
-          account.inventory = newInventory;
-        }
-      });
-      if (this.showMessage) {
-        this.showMessage(`Door opened! Keys left: ${playerAccount.inventory.keys}, Doors opened: ${this.world.doorsOpened}`);
-      }
-      this.character.setTarget(null, null);
-    } else {
-      if (this.showMessage) {
-        this.showMessage('You need a key to open this door!');
-      }
-      this.character.setTarget(null, null);
-    }
   }
 }

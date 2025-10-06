@@ -8,7 +8,7 @@ import { InventoryComponent } from '../inventory/inventory';
 
 @Component({
   selector: 'app-desktop',
-  imports: [CommonModule, WindowComponent, Icon, InventoryComponent],
+  imports: [CommonModule, WindowComponent, Icon],
   templateUrl: './desktop.html',
   styleUrl: './desktop.scss'
 })
