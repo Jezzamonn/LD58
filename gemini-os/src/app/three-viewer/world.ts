@@ -107,7 +107,7 @@ export class World implements Updatable {
     const character = new Character(characterObject, this.scene, this.animations, player, this.playerAccountService, controller);
     (controller as any).character = character; // Set the character reference in the controller
 
-    const spawnPoint = this.spawnPoints['Spawn'];
+    const spawnPoint = this.spawnPoints[player.objectId] ?? this.spawnPoints['Spawn']
     if (spawnPoint) {
       character.position.copy(spawnPoint);
     }

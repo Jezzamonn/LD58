@@ -290,7 +290,7 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
     password: 'dragonbane',
     color: '#C0C0C0',
     hairColor: '#222222',
-    inventory: { keys: 2, gold: 200, healthPotions: 5 },
+    inventory: { keys: 1, gold: 200, healthPotions: 5 },
     uvShift: { x: 0.5, y: 0.125 },
     level: 20,
     dialogTree: {
@@ -341,7 +341,7 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
     password: 'shopkeeper',
     color: '#FFD700',
     hairColor: '#8B4513',
-    inventory: { keys: 0, gold: 500, healthPotions: 2 },
+    inventory: { keys: 1, gold: 500, healthPotions: 2 },
     uvShift: { x: 0.625, y: 0 },
     level: 8,
     dialogTree: {

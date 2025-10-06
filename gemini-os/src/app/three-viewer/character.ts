@@ -8,7 +8,7 @@ import { PlayerAccountService } from '../player-account.service';
 import { CharacterController } from './character-controller';
 
 export class Character implements Updatable {
-  public speed = 15;
+  public speed = 20;
   private raycaster = new THREE.Raycaster();
 
   public mixer: THREE.AnimationMixer;
@@ -65,8 +65,8 @@ export class Character implements Updatable {
         return true; // Action done, but failed
       }
     };
-    this.targetDesiredDist = 1;
-    this.targetMaxDist = 2; // A small buffer
+    this.targetDesiredDist = 5;
+    this.targetMaxDist = 10; // A small buffer
     this.targetReached = false;
   }
   public targetDesiredDist: number = 0;
