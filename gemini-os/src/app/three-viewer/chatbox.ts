@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { PlayerAccount, DialogChoice, DialogAction } from '../player-data';
 import { PlayerAccountService } from '../player-account.service';
+import { TacticService } from '../tactic.service';
 
 @Component({
   selector: 'app-chatbox',
@@ -28,6 +29,7 @@ export class ChatboxComponent implements OnDestroy {
   private chatManager = inject(ChatManager);
   private cdr = inject(ChangeDetectorRef);
   private playerAccountService = inject(PlayerAccountService);
+  private tacticService = inject(TacticService);
   private subscriptions = new Subscription();
 
   constructor() {
@@ -39,14 +41,6 @@ export class ChatboxComponent implements OnDestroy {
         }
         this.isOpen = true;
         this.cdr.markForCheck();
-      })
-    );
-
-    this.subscriptions.add(
-      this.playerAccountService.playerAccounts$.subscribe(accounts => {
-        if (this.activeCharacter) {
-          this.activeCharacter = accounts.find(a => a.objectId === this.activeCharacter?.objectId) || null;
-        }
       })
     );
   }
@@ -113,10 +107,8 @@ export class ChatboxComponent implements OnDestroy {
         break;
 
       case 'playerChoice':
-        console.log('unlockedOptions', this.activeCharacter?.unlockedOptions);
         this.responseOptions = action.choices.filter(choice => {
-          const character = this.playerAccountService.getAccount(this.activeCharacter?.objectId || '');
-          return !choice.locked || (character?.unlockedOptions && character.unlockedOptions[choice.id]);
+          return choice.tacticId == undefined || this.tacticService.isTacticKnown(choice.tacticId);
         });
         console.log('responseOptions', this.responseOptions);
         this.showResponseOptions = true;
@@ -126,8 +118,7 @@ export class ChatboxComponent implements OnDestroy {
       case 'unlock':
         console.log('unlocking', action.unlocks);
         for (const unlock of action.unlocks) {
-          const [playerId, optionId] = unlock.split('.');
-          this.playerAccountService.unlockOption(playerId, optionId);
+          this.tacticService.addTactic(unlock);
         }
         if (restOfSequence.length > 0) {
           this.processSequence(restOfSequence);
@@ -139,8 +130,7 @@ export class ChatboxComponent implements OnDestroy {
   }
 
   selectResponse(choice: DialogChoice) {
-    const character = this.playerAccountService.getAccount(this.activeCharacter?.objectId || '');
-    if (choice.locked && (!character?.unlockedOptions || !character.unlockedOptions[choice.id])) {
+    if (choice.tacticId && !this.tacticService.isTacticKnown(choice.tacticId)) {
       this.errorMessage = 'This option is locked.';
       return;
     }

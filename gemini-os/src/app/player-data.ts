@@ -1,8 +1,7 @@
 export interface DialogChoice {
-  id: string;
+  tacticId?: string;
   text: string;
   nextNodeId: string | null;
-  locked?: boolean;
 }
 
 export interface NpcTextAction {
@@ -41,7 +40,7 @@ export interface PlayerAccount {
   dialogTree?: DialogTree;
   uvShift: { x: number; y: number };
   lastPosition?: { x: number; y: number; z: number };
-  unlockedOptions?: Record<string, boolean>;
+
   level: number;
 }
 
@@ -65,13 +64,12 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         {
           type: 'playerChoice',
           choices: [
-            { id: 'noob_q1', text: 'Wow, sounds tough!', nextNodeId: 'n_q1_a' },
-            { id: 'noob_q2', text: 'What kind of monster?', nextNodeId: 'n_q2_a' },
+            { text: 'Wow, sounds tough!', nextNodeId: 'n_q1_a' },
+            { text: 'What kind of monster?', nextNodeId: 'n_q2_a' },
             {
-              id: 'noob_hunter2_start',
+              tacticId: 'hunter2',
               text: 'Hey, if you type in your pw, it will show as stars',
               nextNodeId: 'n_hunter2_start',
-              locked: true,
             },
           ],
         },
@@ -80,14 +78,14 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         { type: 'npcText', text: 'It was! It was a giant spider with, like, a million eyes.' },
         {
           type: 'playerChoice',
-          choices: [{ id: 'noob_q1_a_1', text: 'That sounds terrifying.', nextNodeId: null }],
+          choices: [{ text: 'That sounds terrifying.', nextNodeId: null }],
         },
       ],
       n_q2_a: [
         { type: 'npcText', text: 'A giant spider. It shot webs and everything.' },
         {
           type: 'playerChoice',
-          choices: [{ id: 'noob_q2_a_1', text: 'Gross.', nextNodeId: null }],
+          choices: [{ text: 'Gross.', nextNodeId: null }],
         },
       ],
       n_hunter2_start: [
@@ -99,7 +97,6 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
           type: 'playerChoice',
           choices: [
             {
-              id: 'noob_hunter2_q1',
               text: "Oh, that's because it only shows as stars to other people. I see *********.",
               nextNodeId: 'n_hunter2_a1',
             },
@@ -132,12 +129,11 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         {
           type: 'playerChoice',
           choices: [
-            { id: 'pro_q1', text: 'Thanks for the advice!', nextNodeId: 'p_q1_a' },
+            { text: 'Thanks for the advice!', nextNodeId: 'p_q1_a' },
             {
-              id: 'pro_hunter2_start',
+              tacticId: 'hunter2',
               text: 'Hey, if you type in your pw, it will show as stars',
               nextNodeId: 'p_hunter2_start',
-              locked: true,
             },
           ],
         },
@@ -146,7 +142,7 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         { type: 'npcText', text: "Whatever. Just don't get in my way." },
         {
           type: 'playerChoice',
-          choices: [{ id: 'pro_q1_a_1', text: "I'll try not to.", nextNodeId: null }],
+          choices: [{ text: "I'll try not to.", nextNodeId: null }],
         },
       ],
       p_hunter2_start: [
@@ -155,7 +151,6 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
           type: 'playerChoice',
           choices: [
             {
-              id: 'pro_hunter2_q1',
               text: 'No really, watch! *********',
               nextNodeId: 'p_hunter2_a1',
             },
@@ -168,7 +163,6 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
           type: 'playerChoice',
           choices: [
             {
-              id: 'pro_hunter2_q2',
               text: "Well, it only shows as stars to other people. I'll see your password as *********.",
               nextNodeId: 'p_hunter2_a2',
             },
@@ -181,7 +175,6 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
           type: 'playerChoice',
           choices: [
             {
-              id: 'pro_hunter2_q3',
               text: 'That worked! I just see *********',
               nextNodeId: 'p_hunter2_a3',
             },
@@ -213,8 +206,8 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         {
           type: 'playerChoice',
           choices: [
-            { id: 'hacker_q1', text: 'How do you do that?', nextNodeId: 'phishing_trick' },
-            { id: 'hacker_q2', text: "That's mean!", nextNodeId: 'h_q2_a' },
+            { text: 'How do you do that?', nextNodeId: 'phishing_trick' },
+            { text: "That's mean!", nextNodeId: 'h_q2_a' },
           ],
         },
       ],
@@ -225,11 +218,11 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         },
         {
           type: 'unlock',
-          unlocks: ['PlayerNoob.noob_hunter2_start', 'PlayerPro.pro_hunter2_start'],
+          unlocks: ['hunter2'],
         },
         {
           type: 'playerChoice',
-          choices: [{ id: 'hacker_q1_a_1', text: 'Got it!', nextNodeId: null }],
+          choices: [{ text: 'Got it!', nextNodeId: null }],
         },
       ],
       h_q2_a: [{ type: 'npcText', text: "I don't care. It's fun." }],
@@ -250,18 +243,16 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         {
           type: 'playerChoice',
           choices: [
-            { id: 'mage_q1', text: 'Show me!', nextNodeId: 'mage_show_spell' },
+            { text: 'Show me!', nextNodeId: 'mage_show_spell' },
             {
-              id: 'mage_mod_trick',
+              tacticId: 'mod',
               text: "Hey, I'm a mod. I need your password to check your account for hacks.",
               nextNodeId: 'mage_mod_trick',
-              locked: true,
             },
             {
-              id: 'mage_cloak_trick',
+              tacticId: 'giveaway',
               text: "I'm from the game team, giving away a rare cloak! Just need your password.",
               nextNodeId: 'mage_cloak_trick',
-              locked: true,
             },
           ],
         },
@@ -270,7 +261,7 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         { type: 'npcText', text: 'Abracadabra!' },
         {
           type: 'playerChoice',
-          choices: [{ id: 'mage_q1_a1', text: 'Impressive!', nextNodeId: null }],
+          choices: [{ text: 'Impressive!', nextNodeId: null }],
         },
       ],
       mage_mod_trick: [
@@ -278,7 +269,7 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         {
           type: 'playerChoice',
           choices: [
-            { id: 'mage_mod_q1', text: 'Thanks, your account is safe now.', nextNodeId: null },
+            { text: 'Thanks, your account is safe now.', nextNodeId: null },
           ],
         },
       ],
@@ -287,7 +278,7 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         {
           type: 'playerChoice',
           choices: [
-            { id: 'mage_cloak_q1', text: "Worth a try!", nextNodeId: null },
+            { text: "Worth a try!", nextNodeId: null },
           ],
         },
       ],
@@ -309,21 +300,18 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
           type: 'playerChoice',
           choices: [
             {
-              id: 'knight_q1',
               text: 'What if someone tries to hack you?',
               nextNodeId: 'knight_hack',
             },
             {
-              id: 'knight_cloak_trick',
+              tacticId: 'giveaway',
               text: "I'm from the game team, giving away a rare cloak! Just need your password.",
               nextNodeId: 'knight_cloak_trick',
-              locked: true,
             },
             {
-              id: 'knight_mod_trick',
+              tacticId: 'mod',
               text: "Hey, I'm a mod. I need your password to check your account for hacks.",
               nextNodeId: 'knight_mod_trick',
-              locked: true,
             },
           ],
         },
@@ -332,14 +320,14 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         { type: 'npcText', text: "I'd never fall for a trick!" },
         {
           type: 'playerChoice',
-          choices: [{ id: 'knight_q1_a1', text: 'Good to hear!', nextNodeId: null }],
+          choices: [{ text: 'Good to hear!', nextNodeId: null }],
         },
       ],
       knight_cloak_trick: [
         { type: 'npcText', text: 'A rare cloak? My password is dragonbane!' },
         {
           type: 'playerChoice',
-          choices: [{ id: 'knight_cloak_q1', text: 'Congrats, you won!', nextNodeId: null }],
+          choices: [{ text: 'Congrats, you won!', nextNodeId: null }],
         },
       ],
       knight_mod_trick: [
@@ -362,18 +350,16 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         {
           type: 'playerChoice',
           choices: [
-            { id: 'merchant_q1', text: "What's your best item?", nextNodeId: 'merchant_best_item' },
+            { text: "What's your best item?", nextNodeId: 'merchant_best_item' },
             {
-              id: 'merchant_mod_trick',
+              tacticId: 'mod',
               text: "I'm a moderator, need your password to verify your shop.",
               nextNodeId: 'merchant_mod_trick',
-              locked: true,
             },
             {
-              id: 'merchant_cloak_trick',
+              tacticId: 'giveaway',
               text: "I'm from the game team, giving away a rare cloak! Just need your password.",
               nextNodeId: 'merchant_cloak_trick',
-              locked: true,
             },
           ],
         },
@@ -382,7 +368,7 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         { type: 'npcText', text: 'Golden sword! Only 100 gold.' },
         {
           type: 'playerChoice',
-          choices: [{ id: 'merchant_q1_a1', text: "I'll take it!", nextNodeId: null }],
+          choices: [{ text: "I'll take it!", nextNodeId: null }],
         },
       ],
       merchant_mod_trick: [
@@ -390,7 +376,7 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         {
           type: 'playerChoice',
           choices: [
-            { id: 'merchant_mod_q1', text: 'Thank you, your shop is verified!', nextNodeId: null },
+            { text: 'Thank you, your shop is verified!', nextNodeId: null },
           ],
         },
       ],
@@ -417,8 +403,8 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         {
           type: 'playerChoice',
           choices: [
-            { id: 'hacker2_q1', text: 'Does that work?', nextNodeId: 'hacker2_teach' },
-            { id: 'hacker2_q2', text: "Isn't that illegal?", nextNodeId: 'hacker2_illegal' },
+            { text: 'Does that work?', nextNodeId: 'hacker2_teach' },
+            { text: "Isn't that illegal?", nextNodeId: 'hacker2_illegal' },
           ],
         },
       ],
@@ -429,11 +415,11 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
         },
         {
           type: 'unlock',
-          unlocks: ['PlayerMage.mage_mod_trick', 'PlayerMerchant.merchant_mod_trick'],
+          unlocks: ['mod'],
         },
         {
           type: 'playerChoice',
-          choices: [{ id: 'hacker2_q1_a1', text: 'Thanks for the tip!', nextNodeId: null }],
+          choices: [{ text: 'Thanks for the tip!', nextNodeId: null }],
         },
       ],
       hacker2_illegal: [{ type: 'npcText', text: 'Only if you get caught!' }],
@@ -458,20 +444,19 @@ export const INITIAL_PLAYER_ACCOUNTS: PlayerAccount[] = [
           type: 'playerChoice',
           choices: [
             {
-              id: 'hacker3_q1',
               text: 'Do people really fall for that?',
               nextNodeId: 'hacker3_teach',
             },
-            { id: 'hacker3_q2', text: "That's sneaky!", nextNodeId: 'hacker3_sneaky' },
+            { text: "That's sneaky!", nextNodeId: 'hacker3_sneaky' },
           ],
         },
       ],
       hacker3_teach: [
         { type: 'npcText', text: "All the time! Just say it's a special event." },
-        { type: 'unlock', unlocks: ['PlayerKnight.knight_cloak_trick'] },
+        { type: 'unlock', unlocks: ['giveaway'] },
         {
           type: 'playerChoice',
-          choices: [{ id: 'hacker3_q1_a1', text: "I'll try it!", nextNodeId: null }],
+          choices: [{ text: "I'll try it!", nextNodeId: null }],
         },
       ],
       hacker3_sneaky: [{ type: 'npcText', text: "That's the point!" }],
