@@ -108,7 +108,8 @@ export class Character implements Updatable {
     labelDiv.style.color = this.playerAccount.color;
 
     this.usernameLabel = new CSS2DObject(labelDiv);
-    this.usernameLabel.position.set(0, 7, 0);
+    const extraOffset = 1500 / window.innerHeight;
+    this.usernameLabel.position.set(0, 6.5 + extraOffset, 0);
     this.model.add(this.usernameLabel);
 
     const healthBarDiv = document.createElement('div');
@@ -275,12 +276,13 @@ export class Character implements Updatable {
   }
 
   update(timeStep: number) {
+    this.controller.update(timeStep);
+
     if (this.isDead || this.isDying) {
       this.mixer.update(timeStep);
+      this._updateHealthBar();
       return;
     }
-
-    this.controller.update(timeStep);
 
     if (this._targetFunction) {
       const targetPosition = this._targetFunction();
@@ -323,10 +325,7 @@ export class Character implements Updatable {
       this.model.position.y = groundIntersection.point.y;
     }
 
-    this.healthBar.visible = this.health < this.maxHealth;
-    this.healthBarProgress.style.width = `${(this.health / this.maxHealth) * 100}%`;
-
-    this.mixer.update(timeStep);
     this._updateHealthBar();
+    this.mixer.update(timeStep);
   }
 }

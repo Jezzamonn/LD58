@@ -23,7 +23,8 @@ export class NpcCharacterController implements CharacterController {
     }
     this.targetingCooldown = 2 + 3 * Math.random();
 
-    if (this.character.isDead) {
+    if (this.character.isDead || this.character.isDying) {
+      this.character.respawn();
       return;
     }
 
