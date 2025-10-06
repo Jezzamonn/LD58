@@ -180,7 +180,7 @@ export class Monster implements Updatable {
     }
 
     if (this.health < 1) {
-      this.takeDamage(timeStep * (1 / 60));
+      this.takeDamage(timeStep * (100 / 30));
     }
 
     let animationState: 'idle' | 'walk' | 'attack' = 'idle';
